@@ -1,0 +1,41 @@
+# Copyright 2026 Onyx Box
+# SPDX-License-Identifier: Apache-2.0
+
+# Runs the same tests on the original translator and on ours.
+
+name: The fix
+
+on:
+  push:
+    branches: [fixed]
+    paths: [".github/workflows/fix.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false, path: ours}
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false, path: theirs, repository: anthropics/rattle, ref: 3237c1496bb7566637d2bacf51c67d8c984d4e56}
+      - name: Tools
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.35.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          cd ours/antt && rustup toolchain install && cargo build --release
+          cargo fetch --manifest-path mathlib/tools/translate/Cargo.toml
+      - name: The original, with our tests (it should fail some)
+        run: |
+          mkdir -p theirs/antt/target && cp -r ours/antt/target/release theirs/antt/target/release
+          cp -r ours/antt/mathlib/tools/translate/tests theirs/antt/mathlib/tools/translate/tests
+          theirs/antt/mathlib/tools/translate/tests/run.sh "$RUNNER_TEMP/theirs" 2>&1 | tail -20 || true
+      - name: Ours, with the same tests (it should pass all)
+        run: |
+          set -o pipefail
+          ours/antt/mathlib/tools/translate/tests/run.sh "$RUNNER_TEMP/ours" 2>&1 | tail -20
+          cd ours/antt/mathlib/tools/translate && cargo test --release 2>&1 | tail -15
