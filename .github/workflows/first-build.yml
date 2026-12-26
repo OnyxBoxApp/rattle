@@ -9,7 +9,7 @@ name: First build
 on:
   push:
     branches: [fixed]
-    paths: [".github/**"]
+    paths: [".github/workflows/first-build.yml", ".github/turns/**"]
   workflow_dispatch:
 
 permissions:
