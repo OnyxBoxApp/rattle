@@ -12,7 +12,11 @@ In `antt/mathlib/tools`, which checks Lean proofs with AnTT:
 - A true theorem named `axioms` was refused, with a wrong reason.
 - A name too long for a file name crashed the report after the check had passed.
 
+The first three were reported by Multi-DAC in [issue 1531](https://github.com/anthropics/rattle/issues/1531). [Open Rattle](https://github.com/openrattleorg/rattle/pull/1388) fixed them first, in a change by mitre88. We wrote ours separately.
+
 The tests are in `antt/mathlib/tools/translate/tests`.
+
+[Test results](TESTS.md).
 
 ## Added
 

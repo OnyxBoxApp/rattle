@@ -1,0 +1,49 @@
+# Copyright 2026 Onyx Box
+# SPDX-License-Identifier: Apache-2.0
+
+# The AVX-512 programs alone, on six machines. In run 51992038177 some of them died with "Illegal instruction".
+# Each machine says first whether its processor has AVX-512, so a failure can be told apart from a processor that can't run the test.
+
+name: AVX-512
+
+on:
+  push:
+    branches: [fixed]
+    paths: [".github/workflows/avx512.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  avx512:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2, 3, 4, 5, 6]
+    steps:
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swap && sudo chmod 600 /swap && sudo mkswap /swap && sudo swapon /swap
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - name: The compiler we built
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh run download 51949818539 -R "$GITHUB_REPOSITORY" -n rattle-x86_64-linux -D rattle/build
+          chmod +x rattle/build/rattle; ls -l rattle/build/rattle
+          echo "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  rattle/build/rattle" | sha256sum -c
+          command -v bazel bazelisk; bazel --version
+      - name: Test
+        working-directory: rattle
+        run: |
+          set -o pipefail
+          echo "PROCESSOR $(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2-)"
+          echo "AVX512 FLAGS $(grep -m1 '^flags' /proc/cpuinfo | tr ' ' '\n' | grep avx512 | tr '\n' ' ')"
+          bazel test --keep_going --define checked=off --jobs=2 --test_output=errors \
+            //tests/programs/assembly/avx512/... //tests/programs/assembly/avx512_copies/... //tests/programs/assembly/avx512_instructions/... 2>&1 | tail -150
