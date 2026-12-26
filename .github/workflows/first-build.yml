@@ -1,0 +1,305 @@
+# Copyright 2026 Onyx Box
+# SPDX-License-Identifier: Apache-2.0
+
+# Builds the compiler from source on GitHub's free machines, which have 16 GB of memory and stop after 6 hours.
+# Each turn goes on from what the last one saved.
+
+name: First build
+
+on:
+  push:
+    branches: [fixed]
+    paths: [".github/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: first-build
+  cancel-in-progress: false
+
+jobs:
+  turn1:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    outputs:
+      done: ${{ steps.turn.outputs.done }}
+    steps:
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swap && sudo chmod 600 /swap && sudo mkswap /swap && sudo swapon /swap
+          free -g; df -h /; nproc
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: rattle/build
+          key: build-${{ github.run_id }}-turn1
+          restore-keys: build-
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools gawk
+          cd antt && rustup toolchain install && rustup target add x86_64-unknown-linux-musl
+      - name: Build until the turn ends
+        id: turn
+        run: |
+          (while sleep 300; do echo "-- $(date -u +%T) $(free -g | awk '/^Mem/{print "memory left " $7 " GB"} /^Swap/{print ", swap used " $3 " GB"}' | tr -d '\n') disk $(df -h / | awk 'END{print $4}')"; done) &
+          beat=$!
+          status=0; timeout --signal=TERM --kill-after=60 285m .github/turns/turn.sh || status=$?
+          kill $beat || true
+          ls -l rattle/build/turns || true
+          if [ -e rattle/build/turns/all ]; then echo "done=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ $status = 124 ] || [ $status = 137 ]; then echo "The turn is over. The next one goes on from here."; exit 0; fi
+          exit $status
+      - name: What stopped it
+        if: failure()
+        run: |
+          cd rattle/build; find . -name '*.log' -size +0 -newer turns -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -3 | cut -d' ' -f2 | while read -r it; do echo "== $it"; tail -c 3000 "$it"; done
+          sudo dmesg | grep -iE 'out of memory|oom' | tail -5 || true
+      - name: Keep the Cargo folder out of what is saved
+        if: always()
+        run: |
+          cd rattle/build && find cargo -mindepth 1 -maxdepth 1 ! -name release -exec rm -rf {} + 2>/dev/null || true
+          rm -rf slots; du -sh . || true
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: rattle/build
+          key: build-${{ github.run_id }}-${{ github.run_attempt }}-turn1
+      - uses: actions/upload-artifact@v7
+        if: steps.turn.outputs.done == 'yes'
+        with:
+          name: rattle-x86_64-linux
+          path: rattle/build/rattle
+  turn2:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    needs: turn1
+    if: needs.turn1.outputs.done != 'yes'
+    outputs:
+      done: ${{ steps.turn.outputs.done }}
+    steps:
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swap && sudo chmod 600 /swap && sudo mkswap /swap && sudo swapon /swap
+          free -g; df -h /; nproc
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: rattle/build
+          key: build-${{ github.run_id }}-turn2
+          restore-keys: build-
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools gawk
+          cd antt && rustup toolchain install && rustup target add x86_64-unknown-linux-musl
+      - name: Build until the turn ends
+        id: turn
+        run: |
+          (while sleep 300; do echo "-- $(date -u +%T) $(free -g | awk '/^Mem/{print "memory left " $7 " GB"} /^Swap/{print ", swap used " $3 " GB"}' | tr -d '\n') disk $(df -h / | awk 'END{print $4}')"; done) &
+          beat=$!
+          status=0; timeout --signal=TERM --kill-after=60 285m .github/turns/turn.sh || status=$?
+          kill $beat || true
+          ls -l rattle/build/turns || true
+          if [ -e rattle/build/turns/all ]; then echo "done=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ $status = 124 ] || [ $status = 137 ]; then echo "The turn is over. The next one goes on from here."; exit 0; fi
+          exit $status
+      - name: What stopped it
+        if: failure()
+        run: |
+          cd rattle/build; find . -name '*.log' -size +0 -newer turns -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -3 | cut -d' ' -f2 | while read -r it; do echo "== $it"; tail -c 3000 "$it"; done
+          sudo dmesg | grep -iE 'out of memory|oom' | tail -5 || true
+      - name: Keep the Cargo folder out of what is saved
+        if: always()
+        run: |
+          cd rattle/build && find cargo -mindepth 1 -maxdepth 1 ! -name release -exec rm -rf {} + 2>/dev/null || true
+          rm -rf slots; du -sh . || true
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: rattle/build
+          key: build-${{ github.run_id }}-${{ github.run_attempt }}-turn2
+      - uses: actions/upload-artifact@v7
+        if: steps.turn.outputs.done == 'yes'
+        with:
+          name: rattle-x86_64-linux
+          path: rattle/build/rattle
+  turn3:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    needs: turn2
+    if: needs.turn2.outputs.done != 'yes'
+    outputs:
+      done: ${{ steps.turn.outputs.done }}
+    steps:
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swap && sudo chmod 600 /swap && sudo mkswap /swap && sudo swapon /swap
+          free -g; df -h /; nproc
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: rattle/build
+          key: build-${{ github.run_id }}-turn3
+          restore-keys: build-
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools gawk
+          cd antt && rustup toolchain install && rustup target add x86_64-unknown-linux-musl
+      - name: Build until the turn ends
+        id: turn
+        run: |
+          (while sleep 300; do echo "-- $(date -u +%T) $(free -g | awk '/^Mem/{print "memory left " $7 " GB"} /^Swap/{print ", swap used " $3 " GB"}' | tr -d '\n') disk $(df -h / | awk 'END{print $4}')"; done) &
+          beat=$!
+          status=0; timeout --signal=TERM --kill-after=60 285m .github/turns/turn.sh || status=$?
+          kill $beat || true
+          ls -l rattle/build/turns || true
+          if [ -e rattle/build/turns/all ]; then echo "done=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ $status = 124 ] || [ $status = 137 ]; then echo "The turn is over. The next one goes on from here."; exit 0; fi
+          exit $status
+      - name: What stopped it
+        if: failure()
+        run: |
+          cd rattle/build; find . -name '*.log' -size +0 -newer turns -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -3 | cut -d' ' -f2 | while read -r it; do echo "== $it"; tail -c 3000 "$it"; done
+          sudo dmesg | grep -iE 'out of memory|oom' | tail -5 || true
+      - name: Keep the Cargo folder out of what is saved
+        if: always()
+        run: |
+          cd rattle/build && find cargo -mindepth 1 -maxdepth 1 ! -name release -exec rm -rf {} + 2>/dev/null || true
+          rm -rf slots; du -sh . || true
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: rattle/build
+          key: build-${{ github.run_id }}-${{ github.run_attempt }}-turn3
+      - uses: actions/upload-artifact@v7
+        if: steps.turn.outputs.done == 'yes'
+        with:
+          name: rattle-x86_64-linux
+          path: rattle/build/rattle
+  turn4:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    needs: turn3
+    if: needs.turn3.outputs.done != 'yes'
+    outputs:
+      done: ${{ steps.turn.outputs.done }}
+    steps:
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swap && sudo chmod 600 /swap && sudo mkswap /swap && sudo swapon /swap
+          free -g; df -h /; nproc
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: rattle/build
+          key: build-${{ github.run_id }}-turn4
+          restore-keys: build-
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools gawk
+          cd antt && rustup toolchain install && rustup target add x86_64-unknown-linux-musl
+      - name: Build until the turn ends
+        id: turn
+        run: |
+          (while sleep 300; do echo "-- $(date -u +%T) $(free -g | awk '/^Mem/{print "memory left " $7 " GB"} /^Swap/{print ", swap used " $3 " GB"}' | tr -d '\n') disk $(df -h / | awk 'END{print $4}')"; done) &
+          beat=$!
+          status=0; timeout --signal=TERM --kill-after=60 285m .github/turns/turn.sh || status=$?
+          kill $beat || true
+          ls -l rattle/build/turns || true
+          if [ -e rattle/build/turns/all ]; then echo "done=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ $status = 124 ] || [ $status = 137 ]; then echo "The turn is over. The next one goes on from here."; exit 0; fi
+          exit $status
+      - name: What stopped it
+        if: failure()
+        run: |
+          cd rattle/build; find . -name '*.log' -size +0 -newer turns -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -3 | cut -d' ' -f2 | while read -r it; do echo "== $it"; tail -c 3000 "$it"; done
+          sudo dmesg | grep -iE 'out of memory|oom' | tail -5 || true
+      - name: Keep the Cargo folder out of what is saved
+        if: always()
+        run: |
+          cd rattle/build && find cargo -mindepth 1 -maxdepth 1 ! -name release -exec rm -rf {} + 2>/dev/null || true
+          rm -rf slots; du -sh . || true
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: rattle/build
+          key: build-${{ github.run_id }}-${{ github.run_attempt }}-turn4
+      - uses: actions/upload-artifact@v7
+        if: steps.turn.outputs.done == 'yes'
+        with:
+          name: rattle-x86_64-linux
+          path: rattle/build/rattle
+  turn5:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 355
+    needs: turn4
+    if: needs.turn4.outputs.done != 'yes'
+    outputs:
+      done: ${{ steps.turn.outputs.done }}
+    steps:
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swap && sudo chmod 600 /swap && sudo mkswap /swap && sudo swapon /swap
+          free -g; df -h /; nproc
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/cache/restore@v6
+        with:
+          path: rattle/build
+          key: build-${{ github.run_id }}-turn5
+          restore-keys: build-
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq musl-tools gawk
+          cd antt && rustup toolchain install && rustup target add x86_64-unknown-linux-musl
+      - name: Build until the turn ends
+        id: turn
+        run: |
+          (while sleep 300; do echo "-- $(date -u +%T) $(free -g | awk '/^Mem/{print "memory left " $7 " GB"} /^Swap/{print ", swap used " $3 " GB"}' | tr -d '\n') disk $(df -h / | awk 'END{print $4}')"; done) &
+          beat=$!
+          status=0; timeout --signal=TERM --kill-after=60 285m .github/turns/turn.sh || status=$?
+          kill $beat || true
+          ls -l rattle/build/turns || true
+          if [ -e rattle/build/turns/all ]; then echo "done=yes" >> "$GITHUB_OUTPUT"; exit 0; fi
+          if [ $status = 124 ] || [ $status = 137 ]; then echo "The turn is over. The next one goes on from here."; exit 0; fi
+          exit $status
+      - name: What stopped it
+        if: failure()
+        run: |
+          cd rattle/build; find . -name '*.log' -size +0 -newer turns -printf '%T@ %p\n' 2>/dev/null | sort -n | tail -3 | cut -d' ' -f2 | while read -r it; do echo "== $it"; tail -c 3000 "$it"; done
+          sudo dmesg | grep -iE 'out of memory|oom' | tail -5 || true
+      - name: Keep the Cargo folder out of what is saved
+        if: always()
+        run: |
+          cd rattle/build && find cargo -mindepth 1 -maxdepth 1 ! -name release -exec rm -rf {} + 2>/dev/null || true
+          rm -rf slots; du -sh . || true
+      - uses: actions/cache/save@v6
+        if: always()
+        with:
+          path: rattle/build
+          key: build-${{ github.run_id }}-${{ github.run_attempt }}-turn5
+      - uses: actions/upload-artifact@v7
+        if: steps.turn.outputs.done == 'yes'
+        with:
+          name: rattle-x86_64-linux
+          path: rattle/build/rattle

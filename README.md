@@ -1,5 +1,8 @@
 # Rattle
 
+> [!NOTE]
+> This is a copy of [Anthropic's Rattle](https://github.com/anthropics/rattle) with fixes by Onyx Box. Anthropic did not make or endorse it. [What we changed](CHANGES.md). It is a work in progress, and everything below is from the original.
+
 Research preview. Not maintained and not accepting contributions.
 
 > [!WARNING]
