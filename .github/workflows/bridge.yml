@@ -37,12 +37,20 @@ jobs:
       - name: Made-up packages that clash
         working-directory: bridge
         run: xargs python3 -B fixed_python/tests/run.py < "$RUNNER_TEMP/pythons"
-      - name: Real packages, from the pack and plainly
-        working-directory: bridge
+      - name: Real packages, to test with
+        id: packages
         run: |
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install --quiet --only-binary :all: rich fastapi requests numpy pandas cryptography
-          "$RUNNER_TEMP/venv/bin/python" -B fixed_python/tests/versions_test.py "$("$RUNNER_TEMP/venv/bin/python" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
+          # The pip on this machine carries an old `packaging`, which breaks the written standard.
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --only-binary :all: --target "$RUNNER_TEMP/rules" packaging==26.2
+      - name: The version rules, against the reference
+        working-directory: bridge
+        run: PYTHONPATH="$RUNNER_TEMP/rules" "$RUNNER_TEMP/venv/bin/python" -B fixed_python/tests/versions_test.py "$("$RUNNER_TEMP/venv/bin/python" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
+      - name: Real packages, from the pack and plainly
+        if: ${{ !cancelled() && steps.packages.outcome == 'success' }}
+        working-directory: bridge
+        run: |
           python3 -B fixed_python/tests/sweep.py "$RUNNER_TEMP/venv/bin/python" "$("$RUNNER_TEMP/venv/bin/python" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" "$RUNNER_TEMP/sweep" 250
 
   doors:

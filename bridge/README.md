@@ -43,7 +43,8 @@ A function goes through if it is `#[total]`, takes numbers, bools and slices of 
 
 ```sh
 python3 fixed_python/tests/run.py python3.9 python3.12
-python3.12 fixed_python/tests/versions_test.py SITE_PACKAGES
+python3.12 -m pip install --target RULES packaging==26.2
+PYTHONPATH=RULES python3.12 fixed_python/tests/versions_test.py SITE_PACKAGES
 python3 bridge/tests/run.py make FOLDER && python3 bridge/tests/run.py test FOLDER
 ```
 
