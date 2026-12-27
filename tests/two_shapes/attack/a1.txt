@@ -1,0 +1,113 @@
+//# dropbound
+// A Drop impl that asks more than its struct does, and uses it to turn one type into another.
+trait Tr { type A; fn mk() -> Self::A; }
+struct Foo<T: Tr, U>(T, Option<U>);
+impl<T: Tr<A = U>, U> Drop for Foo<T, U> { fn drop(&mut self) { println!("drop runs"); self.1 = Some(T::mk()); } }
+struct X; impl Tr for X { type A = [usize; 3]; fn mk() -> [usize; 3] { [1, 2, 3] } }
+fn main() { let f: Foo<X, String> = Foo(X, None); drop(f); println!("end"); }
+//# dropbound_clone
+trait Tr { type A; fn mk() -> Self::A; }
+struct Foo<'c, T: Tr, U: Clone>(T, &'c std::cell::RefCell<Vec<U>>);
+impl<'c, T: Tr<A = U>, U: Clone> Drop for Foo<'c, T, U> { fn drop(&mut self) { self.1.borrow_mut().push(T::mk()); } }
+struct X; impl Tr for X { type A = [usize; 3]; fn mk() -> [usize; 3] { [8, 8, 8] } }
+fn main() { let c = std::cell::RefCell::new(Vec::<String>::new()); { let _f: Foo<X, String> = Foo(X, &c); } println!("len {}", c.borrow().len()); let n = c.borrow().iter().map(|s| s.len()).sum::<usize>(); println!("bytes {n}"); }
+//# dropbound_trait
+trait Speak { fn say(&self); }
+struct W<T>(T); trait Tr { type A; } impl Tr for u8 { type A = u8; }
+struct Foo<T: Tr, U>(T, U);
+impl<T: Tr<A = U>, U: Speak> Drop for Foo<T, U> { fn drop(&mut self) { self.1.say(); } }
+fn main() { let _f = Foo(1u8, 2u32); println!("made"); }
+//# dropbound_life
+use std::cell::RefCell; thread_local! { static K: RefCell<Vec<&'static str>> = RefCell::new(vec![]); }
+trait Tr { type A; } impl Tr for u8 { type A = &'static str; }
+struct Foo<T: Tr, U: Copy>(T, U);
+impl<T: Tr<A = U>> Drop for Foo<T, &'static str> where T: Tr<A = &'static str> { fn drop(&mut self) { K.with(|k| k.borrow_mut().push(self.1)); } }
+fn main() { { let s = String::from("a string that is freed soon"); let _f = Foo(1u8, &s[..]); } let _g = String::from("something else entirely!!!!"); K.with(|k| println!("{:?}", k.borrow())); }
+//# dyn_outlives
+// `T: Tr<'t>` implies `T: 't`, so a `dyn Tr<'static> + 'b` should not be allowed.
+trait Tr<'t>: 't { fn get(&self) -> &str; }
+struct S<'a>(&'a str); impl<'a, 't> Tr<'t> for S<'a> where 'a: 't { fn get(&self) -> &str { self.0 } }
+struct Foo<'a, 'b> { x: Box<dyn Tr<'a> + 'b> }
+fn long<T: Tr<'static> + ?Sized>(b: &'static T) -> &'static T { b }
+fn keep<'a, T: Tr<'a> + ?Sized>(b: Box<T>) -> Box<dyn Hold + 'a> where T: Sized { Box::new(H(b)) }
+trait Hold { fn show(&self); } struct H<T: ?Sized>(Box<T>); impl<'a, T: Tr<'a> + ?Sized> Hold for H<T> { fn show(&self) { println!("{}", self.0.get()); } }
+fn keep2<'a, T: Tr<'a> + ?Sized + 'a>(b: Box<T>) -> Box<dyn Hold + 'a> { Box::new(H(b)) }
+fn keep3<'a, T: Tr<'a> + ?Sized>(b: Box<T>) -> Box<dyn Hold + 'a> { keep2(b) }
+fn widen<'b>(f: Foo<'static, 'b>) -> Box<dyn Hold + 'static> { keep3(f.x) }
+fn main() { println!("built"); }
+//# deref_borrow
+use std::ops::Deref;
+struct C { v: Vec<String>, n: usize } impl Deref for C { type Target = [String]; fn deref(&self) -> &[String] { &self.v } }
+impl C { fn bad(&mut self) { let first = &self[0]; self.v = Vec::new(); let z = vec![String::from("zzzzzzzzzzzzzzzzzzzzzz")]; println!("{first} {}", z.len()); } }
+fn main() { let mut c = C { v: vec![String::from("hello hello hello hello")], n: 1 }; c.bad(); c.n = 2; }
+//# deref_borrow2
+use std::ops::Deref;
+struct T { s: String } struct C { t: T, n: usize } impl Deref for C { type Target = T; fn deref(&self) -> &T { &self.t } }
+fn main() { let mut c = C { t: T { s: String::from("hello hello hello hello") }, n: 1 }; let r = &c.s; c.t = T { s: String::new() }; println!("{r}"); c.n = 3; }
+//# async_send
+use std::rc::Rc; use std::future::Future; use std::pin::pin; use std::task::{Context, Poll, Waker};
+trait Foo { fn new() -> Self; async fn go(&self) -> i32 { 1 } }
+struct A; impl Foo for A { fn new() -> A { A } async fn go(&self) -> i32 { let r = Rc::new(5); yield_once().await; *r } }
+struct Y(bool); impl Future for Y { type Output = (); fn poll(mut self: std::pin::Pin<&mut Self>, _: &mut Context<'_>) -> Poll<()> { if self.0 { Poll::Ready(()) } else { self.0 = true; Poll::Pending } } } fn yield_once() -> Y { Y(false) }
+fn needs_send<F: Future<Output = i32> + Send>(f: F) -> i32 { let mut f = pin!(f); let mut c = Context::from_waker(Waker::noop()); loop { if let Poll::Ready(x) = f.as_mut().poll(&mut c) { return x } } }
+fn bar<T: Foo>() -> i32 { let t = T::new(); needs_send(t.go()) }
+fn main() { println!("{}", bar::<A>()); }
+//# async_send2
+use std::rc::Rc; trait Foo { async fn go() -> Rc<i32> { Rc::new(1) } fn at() -> impl Sized { Rc::new(2) } } struct A; impl Foo for A {}
+fn needs_send<T: Send>(_: T) { println!("sent"); }
+fn bar<T: Foo>() { needs_send(T::go()); needs_send(T::at()); }
+fn main() { bar::<A>(); }
+//# implied_unnorm
+trait Trait { type Type; } impl<T> Trait for T { type Type = (); }
+fn f<'a, 'b>(s: &'b str, _: <&'a &'b () as Trait>::Type) -> &'a str { s }
+fn main() { let r: &'static str; { let s = String::from("this one is freed very soon"); r = f(&s, ()); } let _t = String::from("other text of the same len"); println!("{r}"); }
+//# implied_unnorm2
+trait Trait { type Type; } impl<T> Trait for T { type Type = (); }
+fn f<'a, 'b>(s: &'b str, _: <&'a &'b () as Trait>::Type) -> &'a str where 'a: 'a, 'b: 'b { s }
+fn main() { let r: &'static str; { let s = String::from("this one is freed very soon"); r = f::<'static, '_>(&s, ()); } let _t = String::from("other text of the same len"); println!("{r}"); }
+//# visitor_norm
+trait V<'d> { type Value; fn grow(self) -> &'static str where Self: Sized; }
+impl<'a> V<'static> for &'a str { type Value = (); fn grow(self) -> &'static str { "x" } }
+trait W<'d> { type O; fn go(self, s: &'d str) -> Self::O; }
+impl<'a, 'd: 'a> W<'d> for &'a () { type O = &'a str; fn go(self, s: &'d str) -> &'a str { s } }
+fn vis<'d, 'a: 'd>(s: &'d str, u: &'a ()) -> <&'a () as W<'d>>::O { u.go(s) }
+fn main() { let r: &'static str; { let s = String::from("this one is freed very soon"); r = vis(&s, &()); } let _t = String::from("other text of the same len"); println!("{r}"); }
+//# self_elide
+struct S { s: String } trait Tr { type A; } impl Tr for S { type A = S; }
+impl S { fn a<'x>(self: &<S as Tr>::A, f: &str) -> &str { f } }
+fn main() { let s = S { s: String::from("me") }; let r; { let t = String::from("this one is freed very soon"); r = s.a(&t); } let _t = String::from("other text of the same len"); println!("{r} {}", s.s); }
+//# self_elide_box
+struct S { s: String }
+impl S { fn a(self: Box<&Self>, f: &str) -> &str { f } fn b(self: &Box<Self>, f: &str) -> &str { f } }
+fn main() { let s = S { s: String::from("me") }; let r; { let t = String::from("this one is freed very soon"); r = Box::new(&s).a(&t); } let _t = String::from("other text of the same len"); println!("{r} {}", s.s); }
+//# self_elide_async
+struct S { s: String } trait Tr { type A; } impl Tr for S { type A = S; } use std::future::Future; use std::pin::pin; use std::task::{Context, Poll, Waker};
+impl S { async fn a(self: &<S as Tr>::A, f: &str) -> &str { f } }
+fn run<F: Future>(f: F) -> F::Output { let mut f = pin!(f); match f.as_mut().poll(&mut Context::from_waker(Waker::noop())) { Poll::Ready(x) => x, _ => panic!() } }
+fn main() { let s = S { s: String::from("me") }; let r; { let t = String::from("this one is freed very soon"); r = run(s.a(&t)); } let _t = String::from("other text of the same len"); println!("{r} {}", s.s); }
+//# const_mirror
+use std::cell::Cell; trait Foo<'a> { const C: Option<Cell<&'a str>>; } impl<'a, T> Foo<'a> for T { const C: Option<Cell<&'a str>> = Some(Cell::new("hi")); }
+fn big<'a>(s: &'a str) -> &'static str { let c: Option<Cell<&'static str>> = <() as Foo<'a>>::C; let d = c.unwrap(); put(&d, s); d.get() }
+fn put<'a>(c: &Cell<&'a str>, s: &'a str) { c.set(s) }
+fn main() { let r; { let s = String::from("this one is freed very soon"); r = big(&s); } let _t = String::from("other text of the same len"); println!("{r}"); }
+//# const_block_life
+struct Inv<'a>(std::cell::Cell<Option<&'a str>>); fn mk<'a>(_: &'a str) -> &'static str { const { "k" } }
+fn out<'a>(s: &'a str) -> &'static Inv<'static> { let c: &'static Inv<'a> = Box::leak(Box::new(Inv(std::cell::Cell::new(Some(s))))); let _ = mk(s); c }
+fn main() { println!("built"); }
+//# partial_drop
+use std::cell::RefCell; struct S<'a>(i32, &'a RefCell<Vec<i32>>); impl Drop for S<'_> { fn drop(&mut self) { self.1.borrow_mut().push(self.0); } }
+fn t(d: &RefCell<Vec<i32>>, k: u8) { let foo = if k > 0 { Some((S(0, d), S(1, d), S(2, d))) } else { None }; match foo { Some((_x, _, z)) if k == 1 => { drop(z); } Some((_, y, _)) if k == 2 => { d.borrow_mut().push(100); drop(y); } Some((_, ref y, _)) => { d.borrow_mut().push(y.0 + 50); } _ => {} } d.borrow_mut().push(-1); }
+fn main() { let d = RefCell::new(vec![]); for k in 0..4 { t(&d, k); } println!("{:?}", d.borrow()); }
+//# transmute_generic
+use std::mem::transmute; unsafe fn f<T: Copy, U>(x: T) -> U { unsafe { transmute(x) } }
+fn main() { let a = unsafe { f::<u8, u64>(1) }; println!("{a:x}"); }
+//# hr_clone
+trait Cov<'a> { type A: Clone; } struct B; impl<'a> Cov<'a> for B { type A = &'a mut u32; }
+fn dup<'a, T: Cov<'a>>(x: T::A) -> (T::A, T::A) { (x.clone(), x) }
+fn main() { let mut n = 1; let (a, b) = dup::<B>(&mut n); *a = 2; *b = 3; println!("{n}"); }
+//# union_read
+union U { a: u8, b: bool } fn main() { let u = U { a: 7 }; let U { b } = u; println!("{}", b as u8); }
+//# repeat_uninit
+fn main() { let x: String; let a: [String; 0] = [x; 0]; println!("{}", a.len()); }
+//# match_move
+fn f(x: Option<String>, c: bool) -> usize { match x { Some(y) if { drop(y); c } => 1, Some(z) => z.len(), None => 0 } } fn main() { println!("{}", f(Some(String::from("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")), false)); }
