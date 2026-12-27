@@ -127,8 +127,9 @@ jobs:
           (while sleep 300; do echo "-- $(date -u +%T) memory left $(free -g | awk '/^Mem/{print $7}') GB, swap used $(free -g | awk '/^Swap/{print $3}') GB, disk $(df -h / | awk 'END{print $4}')"; done) &
           beat=$!
           status=0
-          timeout 280m bazel build --keep_going --jobs=2 --disk_cache="$GITHUB_WORKSPACE/bazel-kept" //bridge/zip/front:zip_front //bridge/rounding/front:rounding_front 2>&1 | tail -80 || status=$?
+          timeout 280m bazel build --keep_going --jobs=2 --disk_cache="$GITHUB_WORKSPACE/bazel-kept" //bridge/zip/front:zip_front //bridge/rounding/front:rounding_front 2>&1 | tee "$RUNNER_TEMP/proofs" | tail -80 || status=$?
           kill $beat || true
+          [ $status = 0 ] || { echo "-- Every error and every open goal:"; grep -nE '^error|^ *goal\b' "$RUNNER_TEMP/proofs" | head -100 || true; }
           [ $status = 124 ] && echo "::error::Time ran out. What is done is kept, so the next run goes on from there."
           exit $status
       # It runs only if the whole crates were proved. So what fails here is the missing check.
@@ -140,10 +141,10 @@ jobs:
           for name in bound room; do
             if timeout 20m bazel build --jobs=2 --disk_cache="$GITHUB_WORKSPACE/bazel-kept" "//bridge/without/$name:zip_without_$name" > "$RUNNER_TEMP/$name" 2>&1; then
               echo "WRONG: it was proved without the check \`$name\`"; failed=1
-            elif grep -q "without/$name" "$RUNNER_TEMP/$name"; then
-              echo "ok: without the check \`$name\`, it was refused"
+            elif grep -qE '^ *goal\b' "$RUNNER_TEMP/$name"; then
+              echo "ok: without the check \`$name\`, a proof is missing:"; grep -nE '^error|^ *goal\b' "$RUNNER_TEMP/$name" | head -20
             else
-              echo "WRONG: without \`$name\`, something else failed"; failed=1
+              echo "WRONG: without \`$name\`, it failed, but not for a missing proof"; failed=1
             fi
             tail -25 "$RUNNER_TEMP/$name"
           done
@@ -161,7 +162,7 @@ jobs:
           key: bridge-proofs-${{ github.run_id }}-${{ github.run_attempt }}
 
   proofs:
-    needs: [pack, doors]
+    needs: doors
     runs-on: ubuntu-24.04
     timeout-minutes: 340
     steps: *rattle

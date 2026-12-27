@@ -14,7 +14,7 @@
 7. **Two versions of a package can't share a process if compiled code asks for both by name**, as numpy's does. `pack` finds this and stops. The fix is to run one of them in a process of its own.
 8. **It needs a Python on the machine.** The fix is to put a small one in the file.
 9. **A pack with compiled parts is for one system and one Python version.**
-10. **Old packs stay in the cache folder** until someone deletes them. It needs a `clean` command.
+10. **Old packs stay in the cache folder** until someone deletes them. A half-written one, from a program that was killed outright, is removed by the next write that comes a day later or more. It needs a `clean` command.
 11. **It doesn't download.** Every version has to be on the machine already.
 12. **It doesn't search every combination.** It takes the version that suits the most packages, the newest if there is a tie. So it could split a package where an older version of something else would have avoided that.
 13. **A package that looks another up in `sys.modules` by name** gets the version that kept the plain name.

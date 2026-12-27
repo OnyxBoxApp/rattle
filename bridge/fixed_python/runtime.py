@@ -27,6 +27,44 @@ def _wrong_python(index):
     sys.exit("This program needs Python %s, and this is %s. No other was found." % (" or ".join(want["fit"]), here))
 
 
+class Held:
+    """Puts off a request to stop until what is being written has its own name.
+
+    A pool tells a worker to finish, and then asks it to stop as well. That can come while the worker is leaving, and still writing.
+    """
+    def __enter__(self):
+        import _signal
+        self.asked, self.held = [], []
+        for name in ("SIGTERM", "SIGHUP"):
+            number = getattr(_signal, name, None)
+            try:
+                if number is not None and _signal.getsignal(number) == _signal.SIG_DFL:  # a program that has its own answer keeps it
+                    _signal.signal(number, lambda number, frame: self.asked.append(number))
+                    self.held.append(number)
+            except ValueError:
+                pass  # only the main thread can
+
+    def __exit__(self, *trouble):
+        import _signal
+        for number in self.held:
+            _signal.signal(number, _signal.SIG_DFL)
+        for number in self.asked:
+            os.kill(os.getpid(), number)
+
+
+def sweep(folder):
+    """Removes what a process left when it was killed outright or the power went. A day is longer than any write takes."""
+    import shutil
+    import time
+    for name in os.listdir(folder):
+        path = os.path.join(folder, name)
+        try:
+            if name.startswith(".new-") and os.stat(path).st_mtime < time.time() - 86400:
+                shutil.rmtree(path) if os.path.isdir(path) else os.remove(path)
+        except OSError:
+            pass  # another process has just removed it
+
+
 class Pack:
     def __init__(self, path):
         import _imp
@@ -98,12 +136,19 @@ class Pack:
             for name, data in every.items():
                 places[name] = (at, len(data))
                 at += len(data)
+            folder = os.path.dirname(self.codes_path)
             try:
-                os.makedirs(os.path.dirname(self.codes_path), mode=0o700, exist_ok=True)
-                number, fresh = tempfile.mkstemp(prefix=".new-", dir=os.path.dirname(self.codes_path))
-                with open(number, "wb") as file:
-                    file.write(marshal.dumps((self.codes_mark, places, b"".join(every.values()))))
-                os.replace(fresh, self.codes_path)
+                os.makedirs(folder, mode=0o700, exist_ok=True)
+                with Held():
+                    number, fresh = tempfile.mkstemp(prefix=".new-", dir=folder)
+                    try:
+                        with open(number, "wb") as file:
+                            file.write(marshal.dumps((self.codes_mark, places, b"".join(every.values()))))
+                        os.replace(fresh, self.codes_path)
+                    except BaseException:
+                        os.remove(fresh)
+                        raise
+                sweep(folder)
             except OSError:
                 pass  # the next start compiles again
 
@@ -149,21 +194,24 @@ class Pack:
     def _write(self, unit, home):
         import shutil
         import tempfile
-        os.makedirs(os.path.dirname(home), mode=0o700, exist_ok=True)
-        fresh = tempfile.mkdtemp(prefix=".new-", dir=os.path.dirname(home))
-        try:
-            for name in self.units[unit]["files"]:
-                path = os.path.join(fresh, *name.split("/"))
-                os.makedirs(os.path.dirname(path), exist_ok=True)
-                with open(path, "wb") as out:
-                    out.write(self.read(unit, name))
+        folder = os.path.dirname(home)
+        os.makedirs(folder, mode=0o700, exist_ok=True)
+        with Held():
+            fresh = tempfile.mkdtemp(prefix=".new-", dir=folder)
             try:
-                os.rename(fresh, home)
-            except OSError:
-                if not os.path.isdir(home):  # else another process has just made it
-                    raise
-        finally:
-            shutil.rmtree(fresh, ignore_errors=True)
+                for name in self.units[unit]["files"]:
+                    path = os.path.join(fresh, *name.split("/"))
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    with open(path, "wb") as out:
+                        out.write(self.read(unit, name))
+                try:
+                    os.rename(fresh, home)
+                except OSError:
+                    if not os.path.isdir(home):  # else another process has just made it
+                        raise
+            finally:
+                shutil.rmtree(fresh, ignore_errors=True)
+        sweep(folder)
 
     def has_folder(self, unit, name):
         known = self.folders.get(unit)

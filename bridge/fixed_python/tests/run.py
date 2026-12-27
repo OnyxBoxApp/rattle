@@ -5,9 +5,11 @@
 """
 import concurrent.futures
 import os
+import signal
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -123,11 +125,28 @@ if __name__ == "__main__":
         with multiprocessing.get_context(how).Pool(1) as pool:
             print(how, pool.map(twice, [4]))
 """
+# Asks this process to stop at the worst moment: what it wrote is whole, and doesn't have its own name yet.
+STOPPED = r"""
+import os, signal, sys
+where = sys.argv[1]
+real = getattr(os, where)
+for name in ("SIGTERM", "SIGHUP"):
+    signal.signal(getattr(signal, name), signal.SIG_DFL)  # whoever started this may ignore them
+def last_step(a, b):
+    if sys.argv[2] == "full":
+        raise OSError(28, "the disk is full")
+    os.kill(os.getpid(), getattr(signal, sys.argv[2]))
+    real(a, b)
+setattr(os, where, last_step)
+import calm
+calm.base.__file__
+calm.ask()
+"""
 NEEDS = ["old", "new", "calm", "shared-b", "shared-c", "ring-a", "future", "base", "plain-b", "plain-a"]
 
 
 def run(python, path, *arguments, **more):
-    env = dict(os.environ, **more)
+    env = dict(os.environ, PYTHONDONTWRITEBYTECODE="", **more)  # else a shell that sets it hides half of what is tested here
     return subprocess.run([python, path] + list(arguments), stdout=subprocess.PIPE, stderr=subprocess.PIPE, universal_newlines=True, env=env, timeout=20)
 
 
@@ -185,6 +204,10 @@ def main():
             check("the same input gives the same file", whole == b.read(), True)
         module = os.path.join(folder, "small.pyz")
         fixed_python.pack(plan("calm"), "small", app, module)
+        with open(os.path.join(app, "stopped.py"), "w") as file:
+            file.write(STOPPED)
+        stopped = os.path.join(folder, "stopped.pyz")
+        fixed_python.pack(plan("calm"), "stopped", app, stopped)
         check("a program with only source needs no folder", fixed_python.zipfile.ZipFile(module).read("index.json").count(b'"unpack":true'), 1)
 
         # A byte changed in a part. The parts are stored, so this keeps the zip in order but for its own checksum.
@@ -212,6 +235,23 @@ def main():
             shut = os.path.join(cache, "shut")
             told = run(python, module, "x", FIXED_PYTHON_CACHE=os.path.join(shut, "in"), TMPDIR=cache)
             check(python + ": no place to write", (told.stdout[:21], told.stderr), ("2.5 __main__ ['x']\nsp", ""))
+            for where in ("rename", "replace"):
+                for how in ("SIGTERM", "SIGHUP", "full", "SIGKILL"):
+                    home = os.path.join(cache, "stopped", str(pythons.index(python)), where + how)
+                    told = run(python, stopped, where, how, FIXED_PYTHON_CACHE=home)
+                    left = sorted(it.partition("-")[0] if it.startswith(".new-") else it.partition(".")[2] or it for it in os.listdir(os.path.join(home, os.listdir(home)[0])))
+                    # Killed outright, nothing can clean up after itself. The next one does, a day later.
+                    kept = {"rename": ["5"], "replace": ["5", "code"]}[where] if how in ("SIGTERM", "SIGHUP") else {"rename": ["code"] * (how == "full"), "replace": ["5"]}[where]
+                    check("%s: stopped by %s at %s" % (python, how, where), (told.returncode, left), (
+                        -getattr(signal, how) if how != "full" else {"rename": 1, "replace": 0}[where], sorted(kept + [".new"] * (how == "SIGKILL"))))
+                    if how == "SIGKILL":
+                        folder_of = os.path.join(home, os.listdir(home)[0])
+                        old, = [os.path.join(folder_of, it) for it in os.listdir(folder_of) if it.startswith(".new-")]
+                        os.mkdir(os.path.join(folder_of, ".new-now"))
+                        os.utime(old, (time.time() - 90000,) * 2)
+                        run(python, stopped, "link", "none", FIXED_PYTHON_CACHE=home)
+                        check("%s: swept later, after %s" % (python, where), [it for it in os.listdir(folder_of) if it.startswith(".new-")], [".new-now"])
+                        os.rmdir(os.path.join(folder_of, ".new-now"))
             told = run(python, damaged, FIXED_PYTHON_CACHE=os.path.join(cache, "damaged"))
             check(python + ": a damaged file", (told.returncode, "is damaged" in told.stderr), (1, True))
         os.mkdir(os.path.join(cache, "shut"), 0o500)

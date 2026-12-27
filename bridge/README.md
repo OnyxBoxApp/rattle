@@ -1,6 +1,6 @@
 # One small file for Python and Rattle
 
-`python3 build.py -o tool.pyz` makes one file of about 37 KB. It runs on Python 3.9 and newer, and needs nothing else.
+`python3 build.py -o tool.pyz` makes one file of about 39 KB. It runs on Python 3.9 and newer, and needs nothing else.
 
 - **`pack`** puts a Python program and every package it needs into one small file. If two packages need different versions of a third, each gets its own.
 - **`bridge`** makes a Python module from a [Rattle](https://github.com/anthropics/rattle) library.
