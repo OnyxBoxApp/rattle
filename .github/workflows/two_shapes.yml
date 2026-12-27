@@ -6,7 +6,7 @@ name: Two shapes
 on:
   push:
     branches: [hunt]
-env: {FIRST: 0, COUNT: 120}
+env: {FIRST: 100000, COUNT: 900}
 permissions:
   contents: read
   actions: read
@@ -17,7 +17,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15]
     steps:
       - name: Make room
         run: |
@@ -43,7 +43,7 @@ jobs:
         run: |
           part=${{ matrix.part }}
           if [ "$part" = 0 ]; then python3 ../tests/two_shapes/split.py ../tests/two_shapes "$RUNNER_TEMP/src"
-          else python3 ../tests/two_shapes/gen.py "$RUNNER_TEMP/src" $((FIRST + part * 1000)) "$COUNT"; fi
+          else python3 ../tests/two_shapes/gen.py "$RUNNER_TEMP/src" $((FIRST + part * 5000)) "$COUNT"; fi
           python3 ../tests/two_shapes/two_shapes.py "$RUNNER_TEMP/src" "$RUNNER_TEMP/work" 2>&1 | tee "$RUNNER_TEMP/report.txt"
       - uses: actions/upload-artifact@v7
         if: always()
