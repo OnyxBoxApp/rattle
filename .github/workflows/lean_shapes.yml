@@ -25,7 +25,7 @@ jobs:
         with: {path: "antt/target", key: "antt-3237c14"}
       - name: AnTT
         run: |
-          cd antt && rustup toolchain install && cargo build --release 2>&1 | tail -3
+          cd antt && rustup toolchain install && ls target/release 2>/dev/null | head; [ -x target/release/antt ] || cargo build --release 2>&1 | tail -3
           cargo fetch --manifest-path mathlib/tools/translate/Cargo.toml
       - name: Quiz
         run: bash tests/two_shapes/lean/ask.sh "$RUNNER_TEMP/q" antt/mathlib/tools antt ${{ matrix.seed }} 400 2>&1 | tee "$RUNNER_TEMP/q.txt"
