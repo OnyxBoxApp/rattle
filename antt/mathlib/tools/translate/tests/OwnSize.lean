@@ -5,7 +5,7 @@
 import Lean
 /-- Lean's own four, which have marks in base/MARKS.tsv. This comes first, since the name means the private one after it. -/
 theorem lean_sizes : UInt8.size = 256 ∧ UInt16.size = 65536 ∧ UInt32.size = 4294967296 ∧ UInt64.size = 18446744073709551616 := ⟨rfl, rfl, rfl, rfl⟩
-open Lean Elab Command Term
+open Lean
 run_elab do
   let nat := mkConst ``Nat; let own := mkPrivateName (← getEnv) `UInt16.size
   let eq (n : Nat) := mkApp3 (mkConst ``Eq [1]) nat (mkConst own) (mkRawNatLit n)
