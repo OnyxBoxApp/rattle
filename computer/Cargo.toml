@@ -1,0 +1,15 @@
+[workspace]
+members = ["core", "wasm", "host"]
+resolver = "2"
+[profile.release]
+opt-level = "z"
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true
+
+[profile.release.package.onyx-core]
+opt-level = 3
+
+[profile.test]
+opt-level = 2

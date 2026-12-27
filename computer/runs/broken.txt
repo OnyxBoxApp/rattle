@@ -1,0 +1,43 @@
+0	== seven programs that must not pass
+5000	error: this type or trait has no member `new_cyclic`
+5000	  --> rc_cell.rs:15:21
+5000	   |
+5000	15 | println!("{:?}",Rc::new_cyclic(|w|{println!("{}",w.upgrade().is_none());1})); }
+5000	   |                     ^^^^^^^^^^
+5600	found 1 error
+10000	error: this needs a type annotation
+10000	  --> rc_cell.rs:15:52
+10000	   |
+10000	15 | println!("{:?}",Rc::new_cyclic(|w|{println!("{}",w.upgrade().is_none());1})); }
+10000	   |                                                    ^^^^^^^
+10600	found 1 error
+15000	error: this place can't be borrowed as mutable
+15000	  --> p1069.rs:51:27
+15000	   |
+15000	51 | let d50=std::mem::replace(&mut d49,D((!33554431u32)));
+15000	   |                           ^^^^^^^^
+15600	found 1 error
+20000	error: a variable that isn't `mut` is assigned twice
+20000	   --> p120057.rs:108:94
+20000	    |
+20000	108 | if ((if false {10000000000.0f32} else {10000000000.0f32}).is_nan()>matches!((!10i32),3i32)) {d145=D((p141 as u32));
+20000	    |                                                                                              ^^^^^^^^^^^^^^^^^^^^^
+20600	found 1 error
+25000	error: this variable may not have been assigned
+25000	 --> borrowck_if_elseif_else_uninitialezed.rs:9:13
+25000	  |
+25000	9 |             println!("Admin access pending for code: {internal_code}"); //~ ERROR E0381
+25000	  |             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+25600	found 1 error
+30000	error: expected `{`
+30000	  --> internal_machinery_internal_feature_gating.rs:14:28
+30000	   |
+30000	14 |     fn identity_1() -> i32 contract_requires { true } { 10 }
+30000	   |                            ^^^^^^^^^^^^^^^^^
+30600	found 1 error
+35000	error: unknown attribute
+35000	 --> gates_feature_gate_rustc_allow_const_fn_unstable.rs:3:3
+35000	  |
+35000	3 | #[rustc_allow_const_fn_unstable()] //~ ERROR use of an internal attribute
+35000	  |   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+35600	found 1 error

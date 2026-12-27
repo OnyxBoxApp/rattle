@@ -1,0 +1,62 @@
+# Built from Onyx Rattle, by Onyx Box. https://onyxsafebox.com
+# Builds the computer from its source on Linux, tries every door, and then runs the real Rattle through it.
+name: Computer
+on:
+  push: {branches: [lab], paths: ["computer/**", ".github/workflows/computer.yml"]}
+  workflow_dispatch:
+permissions: {contents: read, actions: read}
+jobs:
+  plain:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults: {run: {working-directory: computer}}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - name: Build all of it from source
+        run: |
+          rustup update stable --no-self-update && rustup default stable && rustup target add wasm32-unknown-unknown x86_64-unknown-linux-musl
+          export CARGO_TARGET_DIR="$RUNNER_TEMP/t"
+          cargo build --release -p onyx-wasm --target wasm32-unknown-unknown
+          cp "$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/onyx_wasm.wasm" page/engine.wasm
+          python3 sign.py check && python3 build.py
+          cargo test
+          cargo build --release -p onyx-rattle --target x86_64-unknown-linux-musl
+          cp "$CARGO_TARGET_DIR/x86_64-unknown-linux-musl/release/onyx-rattle" onyx-rattle
+          file onyx-rattle; ls -l onyx-rattle; sha256sum onyx-rattle
+      - name: Every door
+        run: python3 tests/door.py ./onyx-rattle
+      - uses: actions/upload-artifact@v7
+        with: {name: onyx-rattle-x86_64-linux, path: computer/onyx-rattle, if-no-files-found: error}
+  rattle:
+    needs: plain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo swapoff -a || true
+          sudo fallocate -l 12G /swap && sudo chmod 600 /swap && sudo mkswap /swap && sudo swapon /swap
+          nproc; free -g; df -h /
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - uses: actions/checkout@v7
+        with: {repository: OnyxBoxApp/rattle, ref: fixed, path: r, persist-credentials: false}
+      - uses: actions/download-artifact@v8
+        with: {name: onyx-rattle-x86_64-linux, path: bin}
+      - name: The compiler we built
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          gh run download 51949818539 -R OnyxBoxApp/rattle -n rattle-x86_64-linux -D r/rattle/build
+          chmod +x r/rattle/build/rattle bin/onyx-rattle
+          echo "f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0  r/rattle/build/rattle" | sha256sum -c
+      - name: Its library, without the proofs
+        working-directory: r/rattle
+        run: |
+          set -o pipefail
+          bazel build --jobs=2 --output_groups=code //library/{core,os,access,heap,global,alloc,std} 2>&1 | tail -40
+          ls -l bazel-bin/library/std/std.rti
+      - name: Rattle on our screen
+        env: {RATTLE_HOME: "${{ github.workspace }}/r/rattle"}
+        run: python3 computer/tests/rattle.py bin/onyx-rattle

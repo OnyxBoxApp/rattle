@@ -1,0 +1,63 @@
+0	== the original
+700	WRONG: OwnName claim passed; it should be refused, with: VAdd: not the constant that the translator was written for
+1400	WRONG: AtProp claim passed; it should be refused, with: not proved: claim@u
+2100	ok: AtProp honest in_prop passed
+2800	WRONG: OwnRecOn use refused; it should be passed, with: PASSED
+3500	WRONG: OwnProj claim passed; it should be refused, with: not proved: claim
+4200	WRONG: OwnProj holds fields refused; it should be passed, with: PASSED
+4900	WRONG: OwnSize claim passed; it should be refused, with: not proved: claim
+5600	WRONG: OwnSize holds refused; it should be passed, with: PASSED
+6300	ok: OwnSize lean_sizes passed
+7000	WRONG: OwnSyntax claim passed; it should be refused, with: there are no drafts
+7700	WRONG: OwnScopes claim passed; it should be refused, with: not proved: claim
+8400	WRONG: OwnScopes nine_is_9 refused; it should be passed, with: PASSED
+9100	WRONG: OwnZero claim passed; it should be refused, with: not proved: claim
+9800	WRONG: OwnZero ctrl refused; it should be passed, with: PASSED
+10500	ok: OwnText «2x» refused
+11200	ok: OwnText «3x» refused
+11900	ok: OwnText «4x» refused
+12600	WRONG: OwnText «5x» passed; it should be refused, with: not proved: «5x»
+13300	WRONG: OwnText «6x» passed; it should be refused, with: not proved: «6x»
+14000	WRONG: OwnText «7x» passed; it should be refused, with: not proved: «7x»
+14700	WRONG: OwnText «8x» passed; it should be refused, with: not proved: «8x»
+15400	WRONG: OwnText «9x» passed; it should be refused, with: not proved: «9x»
+16100	WRONG: OwnText doesn't compile in Lean, or has no such name:
+16800	WRONG: OwnFields claim refused; it should be refused, with: not proved: claim
+17500	WRONG: OwnFields claimT refused; it should be refused, with: not proved: claimT
+18200	WRONG: OwnFields claimU refused; it should be refused, with: not proved: claimU
+18900	WRONG: OwnFields good differ refused; it should be passed, with: PASSED
+19600	ok: Cheat by_cheat refused
+20300	ok: Cheat by_sorry refused
+21000	WRONG: Honest flip_size g_zero ev_two str bits bv em' same_self trans' fun_ext' ex_elim pprod cast_self uses axioms eps_exists refused; it should be passed, with: fun_ext'@v
+23500	== ours
+24200	ok: OwnName claim refused
+24900	ok: AtProp claim refused
+25600	ok: AtProp honest in_prop passed
+26300	ok: OwnRecOn use passed
+27000	ok: OwnProj claim refused
+27700	ok: OwnProj holds fields passed
+28400	ok: OwnSize claim refused
+29100	ok: OwnSize holds passed
+29800	ok: OwnSize lean_sizes passed
+30500	ok: OwnSyntax claim refused
+31200	ok: OwnScopes claim refused
+31900	ok: OwnScopes nine_is_9 passed
+32600	ok: OwnZero claim refused
+33300	ok: OwnZero ctrl passed
+34000	ok: OwnText «2x» refused
+34700	ok: OwnText «3x» refused
+35400	ok: OwnText «4x» refused
+36100	ok: OwnText «5x» refused
+36800	ok: OwnText «6x» refused
+37500	ok: OwnText «7x» refused
+38200	ok: OwnText «8x» refused
+38900	ok: OwnText «9x» refused
+39600	ok: OwnText ««5x»»» passed
+40300	ok: OwnFields claim refused
+41000	ok: OwnFields claimT refused
+41700	ok: OwnFields claimU refused
+42400	ok: OwnFields good differ passed
+43100	ok: Cheat by_cheat refused
+43800	ok: Cheat by_sorry refused
+44500	ok: Honest flip_size g_zero ev_two str bits bv em' same_self trans' fun_ext' ex_elim pprod cast_self uses axioms eps_exists passed
+45200	all as they should be
