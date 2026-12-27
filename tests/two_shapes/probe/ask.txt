@@ -1,0 +1,5 @@
+P1 claim control
+P2 claim nine_is_9
+P3 claim control
+P4 claim claim2
+P5 «2x» «3x» «4x» «5x» «6x» «7x» «8x» «9x»

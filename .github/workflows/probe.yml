@@ -1,0 +1,38 @@
+# Copyright 2026 Onyx Box
+# SPDX-License-Identifier: Apache-2.0
+
+# False statements that must not pass, given to Anthropic's translator and to ours.
+name: Probe
+on:
+  push:
+    branches: [hunt]
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix: {who: [original, ours]}
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - name: Lean
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.35.0
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - uses: actions/cache@v4
+        with: {path: "antt/target", key: "antt-3237c14"}
+      - name: AnTT
+        run: |
+          cd antt && rustup toolchain install && ls target/release 2>/dev/null | head; [ -x target/release/antt ] || cargo build --release 2>&1 | tail -3
+          cargo fetch --manifest-path mathlib/tools/translate/Cargo.toml
+      - name: Lean's rule for one name in two files
+        if: matrix.who == 'ours'
+        run: |
+          f=$(find "$(lean --print-prefix)/src/lean" -name Environment.lean -path '*Lean/Environment.lean'); grep -n -B6 -A34 "def subsumesInfo" "$f"; grep -n -B4 -A6 "subsumesInfo " "$f" | tail -40
+      - name: Probe
+        run: |
+          tools=antt/mathlib/tools
+          if [ ${{ matrix.who }} = original ]; then git init -q "$RUNNER_TEMP/orig"; git -C "$RUNNER_TEMP/orig" fetch -q --depth 1 https://github.com/anthropics/rattle 3237c1496bb7566637d2bacf51c67d8c984d4e56; git -C "$RUNNER_TEMP/orig" checkout -q FETCH_HEAD; tools=$RUNNER_TEMP/orig/antt/mathlib/tools; fi
+          bash tests/two_shapes/probe/probe.sh "$RUNNER_TEMP/p" "$tools" antt ${{ matrix.who }} 2>&1
