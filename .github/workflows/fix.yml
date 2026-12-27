@@ -33,9 +33,9 @@ jobs:
         run: |
           mkdir -p theirs/antt/target && cp -r ours/antt/target/release theirs/antt/target/release
           cp -r ours/antt/mathlib/tools/translate/tests theirs/antt/mathlib/tools/translate/tests
-          theirs/antt/mathlib/tools/translate/tests/run.sh "$RUNNER_TEMP/theirs" 2>&1 | tail -45 || true
+          theirs/antt/mathlib/tools/translate/tests/run.sh "$RUNNER_TEMP/theirs" 2>&1 | tail -120 || true
       - name: Ours, with the same tests (it should pass all)
         run: |
           set -o pipefail
-          ours/antt/mathlib/tools/translate/tests/run.sh "$RUNNER_TEMP/ours" 2>&1 | tail -45
+          ours/antt/mathlib/tools/translate/tests/run.sh "$RUNNER_TEMP/ours" 2>&1 | tail -120
           cd ours/antt/mathlib/tools/translate && cargo test --release 2>&1 | tail -15
