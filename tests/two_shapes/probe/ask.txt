@@ -1,2 +1,5 @@
-P1 claim ctrl
-P6 claim S.good
+P1 claim
+P2 claim nine_is_9
+P3 claim ctrl
+P5 «5x»
+P6 claim claimT claimU S.good S.differ
