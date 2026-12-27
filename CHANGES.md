@@ -14,8 +14,11 @@ In `antt/mathlib/tools`, which checks Lean proofs with AnTT:
 - Lean has a table that says which field a function returns, and it can be given a wrong entry. The translator believed the table over the function, so a false statement about it could pass. An entry now counts only if the function's own value is that field.
 - A project's own `UInt16.size`, or the same for 8, 32 or 64 bits, was given Lean's value. It is now refused, or read as its own if it is private.
 - A project's private theorem with the name of a lemma that the translator overrides was refused, or stopped the run.
+- In a theorem's statement, `Lean.Syntax` was replaced by `PUnit`, a type with one element. So "any two pieces of syntax are equal" passed, and its negation, which is true, was refused. The same went for a project's own type with that name and macro scopes: `9 = 1` passed. The statement is now kept as it is.
+- A function whose name is `outParam` and then a zero character was dropped from a statement, so `1 + 8 = 1` passed. Names are now compared in full.
+- Two names could have the same text, such as `5x` and `«5x»` with the quotes in the name. A check of one could then report on the other, so a theorem that says `9 = 1` was shown as passed. Each name now has its own text.
 
-The first three were reported by Multi-DAC in [issue 1531](https://github.com/anthropics/rattle/issues/1531). [Open Rattle](https://github.com/openrattleorg/rattle/pull/1388) fixed them first, in a change by mitre88. We wrote ours separately. The same change by mitre88 also fixed `UInt16.size` first.
+The first three were reported by Multi-DAC in [issue 1531](https://github.com/anthropics/rattle/issues/1531). [Open Rattle](https://github.com/openrattleorg/rattle/pull/1388) fixed them first, in a change by mitre88. We wrote ours separately. The same change by mitre88 also fixed `UInt16.size` first, and it stops at a project whose `outParam` or `optParam` isn't Lean's.
 
 The tests are in `antt/mathlib/tools/translate/tests`.
 
