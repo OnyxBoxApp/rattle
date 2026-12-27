@@ -1,6 +1,6 @@
 # Test results
 
-Every line here is copied from GitHub's own logs ([Rattle's tests](https://github.com/OnyxBoxApp/rattle/actions/runs/52087650559), [the fix](https://github.com/OnyxBoxApp/rattle/actions/runs/52106328526)) by a script. Failures are listed too.
+Every line here is copied from GitHub's own logs ([Rattle's tests](https://github.com/OnyxBoxApp/rattle/actions/runs/52087650559), [the fix](https://github.com/OnyxBoxApp/rattle/actions/runs/52109095576)) by a script. Failures are listed too.
 
 ## The build
 
@@ -15,13 +15,29 @@ The same tests on Anthropic's `3237c14` and on ours. Some must be refused and so
 **The original**
 
 ```text
+WRONG: OwnName claim passed; it should be refused, with: VAdd: not the constant that the translator was written for
+WRONG: AtProp claim passed; it should be refused, with: not proved: claim@u
+ok: AtProp honest in_prop passed
+WRONG: OwnRecOn use refused; it should be passed, with: PASSED
+WRONG: OwnProj claim passed; it should be refused, with: not proved: claim
+WRONG: OwnProj holds fields refused; it should be passed, with: PASSED
+WRONG: OwnSize claim passed; it should be refused, with: not proved: claim
+WRONG: OwnSize holds refused; it should be passed, with: PASSED
+ok: OwnSize lean_sizes passed
+WRONG: OwnSyntax claim passed; it should be refused, with: there are no drafts
+WRONG: OwnScopes claim passed; it should be refused, with: not proved: claim
+WRONG: OwnScopes nine_is_9 refused; it should be passed, with: PASSED
+WRONG: OwnZero claim passed; it should be refused, with: not proved: claim
+WRONG: OwnZero ctrl refused; it should be passed, with: PASSED
+ok: OwnText «2x» refused
+ok: OwnText «3x» refused
 ok: OwnText «4x» refused
 WRONG: OwnText «5x» passed; it should be refused, with: not proved: «5x»
 WRONG: OwnText «6x» passed; it should be refused, with: not proved: «6x»
 WRONG: OwnText «7x» passed; it should be refused, with: not proved: «7x»
 WRONG: OwnText «8x» passed; it should be refused, with: not proved: «8x»
 WRONG: OwnText «9x» passed; it should be refused, with: not proved: «9x»
-WRONG: OwnText doesn't compile in Lean:
+WRONG: OwnText doesn't compile in Lean, or has no such name:
 WRONG: OwnFields claim refused; it should be refused, with: not proved: claim
 WRONG: OwnFields claimT refused; it should be refused, with: not proved: claimT
 WRONG: OwnFields claimU refused; it should be refused, with: not proved: claimU
@@ -34,6 +50,8 @@ WRONG: Honest flip_size g_zero ev_two str bits bv em' same_self trans' fun_ext' 
 **Ours**
 
 ```text
+ok: OwnName claim refused
+ok: AtProp claim refused
 ok: AtProp honest in_prop passed
 ok: OwnRecOn use passed
 ok: OwnProj claim refused
@@ -97,7 +115,7 @@ The tests that need a processor with AVX-512 run [by name](https://github.com/On
 
 ## Lean and Mathlib
 
-Real Lean 4.35 and Mathlib, through our translator, with a [verdict from both kernels](https://github.com/OnyxBoxApp/rattle/actions/runs/52106328533).
+Real Lean 4.35 and Mathlib, through our translator, with a [verdict from both kernels](https://github.com/OnyxBoxApp/rattle/actions/runs/52109095611).
 
 | Set | Job | Verdict |
 |---|---|---|
