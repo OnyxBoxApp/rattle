@@ -2,12 +2,13 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # tests/programs in twelve parts. As one job (run 51981767195) it was too heavy for a free machine, which stopped answering after 80 minutes.
+# The tests that Rattle tags `needs_processor` are left out, since the machine may lack AVX-512. avx512.yml runs those.
 
 name: Programs
 
 on:
   push:
-    branches: [fixed]
+    branches: [fixed, next]
     paths: [".github/workflows/programs.yml"]
   workflow_dispatch:
 
@@ -42,7 +43,7 @@ jobs:
         working-directory: rattle
         run: |
           set -o pipefail
-          bazel query --define checked=off 'tests(//tests/programs/...)' 2>/dev/null | sort > "$RUNNER_TEMP/all"
+          bazel query --define checked=off 'tests(//tests/programs/...) except attr(tags, needs_processor, tests(//tests/programs/...))' 2>/dev/null | sort > "$RUNNER_TEMP/all"
           awk -v p=${{ matrix.part }} 'NR % 12 == p' "$RUNNER_TEMP/all" > "$RUNNER_TEMP/mine"
           echo "PART ${{ matrix.part }}: $(wc -l < "$RUNNER_TEMP/mine") of $(wc -l < "$RUNNER_TEMP/all") tests"
           test -s "$RUNNER_TEMP/mine"

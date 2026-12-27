@@ -7,7 +7,7 @@ name: The fix
 
 on:
   push:
-    branches: [fixed]
+    branches: [fixed, next]
     paths: [".github/workflows/fix.yml"]
   workflow_dispatch:
 
