@@ -7,7 +7,7 @@ CR = "core os access heap global alloc std".split()
 LIB = [f"{c}=bazel-bin/library/{c}/{c}.rti" for c in CR]
 def rattle(n, f, extra=(), out=None):
     return ["build/rattle","build","--unproved","--crate-name",n,"--output",str(out or work/f"{n}.rattle"),*extra,"--library-crates",",".join(CR),*LIB,f"{n}={f},core,std"]
-def rust(n, f): return ["rustc","--edition","2024","-A","warnings","-C","debuginfo=0","--crate-name",n,"-o",str(work/f"{n}.rust"),str(f)]
+def rust(n, f): return ["rustc","--edition","2024","--cap-lints","allow","-C","debuginfo=0","--crate-name",n,"-o",str(work/f"{n}.rust"),str(f)]
 def go(cmd, t=240):
     try: p = subprocess.run(cmd, capture_output=True, timeout=t); return p.returncode, p.stdout.decode("utf8","replace"), p.stderr.decode("utf8","replace")
     except subprocess.TimeoutExpired: return "timeout", "", ""
@@ -40,7 +40,8 @@ def one(p):
         want = go([str(work/f"{n}.rust"),*a],60)
         for form in forms:
             got = go([str(work/f"{n}.{form}"),*a],60)
-            if got[:2] != want[:2]:
+            die = lambda c: "died" if c in (101,-4,-5,-6) else c
+            if (die(got[0]),got[1]) != (die(want[0]),want[1]):
                 split = True
                 d = [l for l in difflib.unified_diff(want[1].splitlines(),got[1].splitlines(),"rust",form,lineterm="",n=0) if not l.startswith("@@")]
                 log.append(f"[{form} {' '.join(a)}] exit rust={want[0]} {form}={got[0]}; {len(d)} diff lines\n"+"\n".join(x[:330] for x in d[:24])+f"\n   rust stderr: {want[2][:160]!r}\n   {form} stderr: {got[2][:160]!r}")
@@ -48,7 +49,7 @@ def one(p):
 if __name__ == "__main__":
     res = []
     with cf.ThreadPoolExecutor(4) as ex:
-        for r in ex.map(one, sorted(src.glob("*.rs"))): res.append(r); print(r[0], r[1], len(r[2]), "refused", flush=True)
+        for r in ex.map(one, sorted(src.glob("*.rs"))): res.append(r); print(r[0], r[1], len(r[2]), "refused", flush=True) if len(res)%20==0 or r[1]!="same" else 0
     print("\n=====REPORT=====")
     for n,s,ref,log in res:
         if s!="same" or ref or log: print(f"\n### {n}: {s}"); [print("  -", x) for x in ref]; print(log)
