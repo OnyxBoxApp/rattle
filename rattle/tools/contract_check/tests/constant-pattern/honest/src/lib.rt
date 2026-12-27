@@ -1,0 +1,8 @@
+const LIMIT: u8 = 9;
+
+fn top(a: Option<u8>) -> u8
+    ensures { a.now ≡ Some types.LIMIT → result ≡ 1 }
+    ensures small { elim a.now [ Some n ↦ n ≤ types.LIMIT | None ↦ ⊤ ] }
+{
+    1
+}

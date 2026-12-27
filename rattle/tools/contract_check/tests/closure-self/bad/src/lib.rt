@@ -1,0 +1,15 @@
+struct Tally {
+    n: u8,
+}
+
+impl Tally {
+    fn zero(&self) -> u8 {
+        let make = |x: u8| -> u8
+            // WARN: closure-self
+            ensures { (it : Self) → result ≡ x }
+        {
+            x
+        };
+        make(0)
+    }
+}

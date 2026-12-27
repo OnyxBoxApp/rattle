@@ -1,0 +1,7 @@
+from std.Option use Option, none as None, some as Some
+from Prim.Native.Nat use ℕ
+
+is_top : Option ℕ → Type 0
+-- WARN: constant-pattern
+is_top (Some LIMIT) = ℕ
+is_top _ = ℕ

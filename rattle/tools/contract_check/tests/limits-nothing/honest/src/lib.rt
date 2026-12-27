@@ -1,0 +1,29 @@
+pub mod net {
+    pub async fn fetch() -> u8 {
+        1
+    }
+
+    // An entry does limit it, since it is `#[unconfined]`.
+    #[unconfined]
+    pub fn log() -> u8
+        ensures io { io.new ≡ io.old }
+    {
+        1
+    }
+
+    pub trait Source {
+        fn next(&mut self) -> u8 {
+            1
+        }
+    }
+}
+
+// It states its own limit.
+pub fn stop() -> !
+    ensures { ⊥ }
+    spec { λ run. limited_to (λ _. runs_out_of_heap) this-clauses run }
+{
+    loop {}
+}
+
+pub fn plain() {}

@@ -1,0 +1,18 @@
+enum Color {
+    Red,
+    Green,
+}
+
+fn is_red(a: Option<&Color>) -> bool
+    // WARN: path-pattern
+    ensures { elim a.now [ Some Color::Red ↦ result ≡ true | _ ↦ ⊤ ] }
+{
+    true
+}
+
+fn split(a: (Color, u8)) -> u8
+    // WARN: path-pattern
+    ensures { let (Color::Red , n) = a in result ≡ n }
+{
+    a.1
+}

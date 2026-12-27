@@ -1,0 +1,5 @@
+fn one(a: u8) -> u8
+    ensures { result ≡ a }
+{
+    a
+}

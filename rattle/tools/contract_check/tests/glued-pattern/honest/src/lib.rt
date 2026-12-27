@@ -1,0 +1,5 @@
+fn is_one(a: &[u8]) -> bool
+    ensures { elim a.now [ [] ↦ result ≡ false | x ∷ [] ↦ result ≡ true | _ ↦ result ≡ false ] }
+{
+    a.len() == 1
+}

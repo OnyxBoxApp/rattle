@@ -1,0 +1,15 @@
+const LIMIT: u8 = 9;
+
+fn top(a: Option<u8>) -> u8
+    // WARN: constant-pattern
+    ensures { elim a.now [ Some LIMIT ↦ result ≡ 1 | _ ↦ ⊤ ] }
+{
+    1
+}
+
+fn used(a: Option<u8>) -> u8
+    // WARN: constant-pattern
+    ensures { elim a.now [ Some LIMIT ↦ result ≡ LIMIT | _ ↦ ⊤ ] }
+{
+    a.unwrap_or(0)
+}

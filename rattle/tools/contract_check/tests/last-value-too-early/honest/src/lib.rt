@@ -1,0 +1,24 @@
+struct Change {
+    old: u8,
+    new: u8,
+}
+
+fn set(x: &mut u8)
+    requires { x.old < 5 }
+    ensures { x.new ≡ 5 }
+{
+    *x = 5;
+}
+
+// A field may be called `new`.
+fn field(change: &mut Change, other: Change)
+    requires { change.old.new ≡ other.new }
+{
+}
+
+struct Holder<'a> {
+    it: &'a mut u8,
+    change: Change,
+    ghost is_small: { it.old < 5 },
+    ghost has_changed: { change.new < 5 },
+}

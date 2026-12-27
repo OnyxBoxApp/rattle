@@ -1,0 +1,20 @@
+pub mod net {
+    pub async fn fetch() -> u8 {
+        1
+    }
+
+    pub fn log() -> u8
+        ensures io { io.new ≡ io.old }
+    {
+        1
+    }
+
+    pub trait Source {
+        fn next(&mut self) -> u8;
+    }
+}
+
+pub fn free()
+    spec { λ run. partial (λ _. any_effects) (λ _. ⊤) run (λ _ _. ⊤) }
+{
+}

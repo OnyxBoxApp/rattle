@@ -1,0 +1,9 @@
+// This crate makes no promise that a `spec` could replace.
+fn spin()
+    spec { λ run. partial (λ _. any_effects) requires run ensures }
+{
+    loop {}
+}
+
+#[total]
+fn later() {}

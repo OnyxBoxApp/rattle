@@ -1,0 +1,21 @@
+from std.Option use Option, none as None, some as Some
+from Prim.Native.Nat use ℕ
+from Shapes use Shape, Round
+
+corners : Shape → ℕ
+corners Round = 0
+-- WARN: constructor-pattern
+corners Square = 4
+
+deep : Option Shape → ℕ
+deep = elim [
+  | Some Round ↦ 0
+  -- WARN: constructor-pattern
+  | Some Square ↦ 4
+  | None ↦ 0
+]
+
+count : Option ℕ → ℕ
+-- WARN: constructor-pattern
+count (Some zero) = 0
+count _ = 1

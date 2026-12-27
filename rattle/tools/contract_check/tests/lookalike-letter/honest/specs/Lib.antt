@@ -1,0 +1,5 @@
+from Prim.Native.Nat use ℕ
+
+-- Greek letters of mathematics, alone or with a prime or a word.
+move : (ρ ρ' ρin α ν χ τ' : ℕ) → ℕ
+move ρ ρ' ρin α ν χ τ' = ρ'

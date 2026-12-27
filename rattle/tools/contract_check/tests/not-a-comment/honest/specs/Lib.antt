@@ -1,0 +1,8 @@
+from Prim.Native.Nat use ℕ
+
+-- A comment.
+one : ℕ
+one = 1 -- and another
+{- One that {- nests -} has a tab before	-- this, and is still a comment. -}
+a--b : ℕ
+a--b = 1

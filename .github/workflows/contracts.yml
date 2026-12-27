@@ -1,0 +1,30 @@
+# Copyright 2026 Onyx Box
+# SPDX-License-Identifier: Apache-2.0
+
+# Tests contract_check, which warns about contracts that say less than they seem to, and runs it over all of Rattle.
+
+name: Contracts
+
+on:
+  push:
+    branches: [fixed, next]
+    paths: [".github/workflows/contracts.yml", "rattle/tools/contract_check/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contracts:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - run: python3 rattle/tools/contract_check/tests/run.py
+      - run: python3 rattle/tools/contract_check/tests/break_it.py
+      - name: All of Rattle (11 warnings, all in tests that hold such contracts on purpose)
+        run: |
+          python3 rattle/tools/contract_check/contract_check.py rattle/compiler rattle/library rattle/logic rattle/tests rattle/examples | tee "$RUNNER_TEMP/out" || true
+          grep -qE '^[0-9]+ files, 11 warnings$' "$RUNNER_TEMP/out"
+          ! grep -E '^rattle/' "$RUNNER_TEMP/out" | grep -v '/tests/'

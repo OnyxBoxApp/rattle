@@ -1,0 +1,7 @@
+from std.Option use Option, none as None, some as Some
+from Prim.Native.Nat use ℕ
+
+-- `N` and `K` are ordinary variables, and `XS` is used.
+grow : (N K : ℕ) → Option ℕ → ℕ
+grow N K (Some XS) = XS
+grow N K None = N

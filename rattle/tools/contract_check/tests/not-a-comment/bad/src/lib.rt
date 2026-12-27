@@ -1,0 +1,18 @@
+fn tabbed(a: u8) -> u8
+    ensures {
+        result ≡ a
+        -- WARN: not-a-comment
+        × -- the next line is code
+        ⊤
+    }
+{
+    a
+}
+
+macro_rules! make {
+    ($name:ident) => {
+        // WARN: not-a-comment
+        -- a note
+        fn $name() {}
+    };
+}

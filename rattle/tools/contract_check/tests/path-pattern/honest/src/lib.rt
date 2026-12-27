@@ -1,0 +1,11 @@
+enum Color {
+    Red,
+    Green,
+}
+
+fn is_red(a: Option<&Color>) -> bool
+    ensures { elim a.now [ Some types.Red ↦ result ≡ true | Some types.Green ↦ ⊤ | None ↦ ⊤ ] }
+{
+    // ensures { elim a [ Some Color::Red ↦ ⊥ ] }
+    matches!(a, Some(Color::Red))
+}

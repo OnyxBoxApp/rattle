@@ -1,0 +1,18 @@
+from std.List use List, [], ◌∷◌
+from Prim.Native.Nat use ℕ, suc
+
+is_one : List ℕ → ℕ
+is_one [] = 0
+is_one (x ∷ []) = 1
+is_one (x ∷ y ∷ rest) = 0
+
+before : ℕ → ℕ
+before 0 = 0
+before (suc n) = n
+
+-- A hyphen, a prime and an arrow are ordinary parts of a name.
+keeps : (a→b n-1st x' : ℕ) → ℕ
+keeps a→b n-1st x' = x'
+
+◌⊕◌ : ℕ → ℕ → ℕ
+a ⊕ b = a

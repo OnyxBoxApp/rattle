@@ -8,7 +8,7 @@ name: The fix
 on:
   push:
     branches: [fixed, next]
-    paths: [".github/workflows/fix.yml"]
+    paths: [".github/workflows/fix.yml", "antt/mathlib/tools/**"]
   workflow_dispatch:
 
 permissions:
@@ -33,9 +33,9 @@ jobs:
         run: |
           mkdir -p theirs/antt/target && cp -r ours/antt/target/release theirs/antt/target/release
           cp -r ours/antt/mathlib/tools/translate/tests theirs/antt/mathlib/tools/translate/tests
-          theirs/antt/mathlib/tools/translate/tests/run.sh "$RUNNER_TEMP/theirs" 2>&1 | tail -20 || true
+          theirs/antt/mathlib/tools/translate/tests/run.sh "$RUNNER_TEMP/theirs" 2>&1 | tail -45 || true
       - name: Ours, with the same tests (it should pass all)
         run: |
           set -o pipefail
-          ours/antt/mathlib/tools/translate/tests/run.sh "$RUNNER_TEMP/ours" 2>&1 | tail -20
+          ours/antt/mathlib/tools/translate/tests/run.sh "$RUNNER_TEMP/ours" 2>&1 | tail -45
           cd ours/antt/mathlib/tools/translate && cargo test --release 2>&1 | tail -15

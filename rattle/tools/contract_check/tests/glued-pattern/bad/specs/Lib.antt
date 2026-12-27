@@ -1,0 +1,27 @@
+from std.List use List, [], ◌∷◌
+from Prim.Native.Nat use ℕ
+
+is_one : List ℕ → ℕ
+is_one [] = 0
+-- WARN: glued-pattern
+is_one x∷[] = 1
+is_one _ = 0
+
+before : ℕ → ℕ
+before 0 = 0
+-- WARN: glued-pattern
+before n+1 = 1
+
+single : List ℕ → ℕ
+single = elim [
+  | [] ↦ 0
+  -- WARN: glued-pattern
+  | [x] ↦ 1
+]
+
+is_empty : List ℕ → ℕ
+is_empty = elim [
+  | [] ↦ 1
+  -- WARN: glued-pattern
+  | _∷_ ↦ 0
+]

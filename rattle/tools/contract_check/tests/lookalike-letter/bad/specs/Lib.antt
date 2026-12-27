@@ -1,0 +1,6 @@
+from Prim.Native.Nat use ℕ
+
+-- WARN: lookalike-letter
+rеsult : ℕ
+-- WARN: lookalike-letter
+rеsult = 1

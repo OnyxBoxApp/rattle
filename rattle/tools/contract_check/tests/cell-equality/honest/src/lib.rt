@@ -1,0 +1,14 @@
+use std::cell::Cell;
+
+fn pick<'a>(a: &'a u8, b: &'a Cell<u8>, f: fn(u8) -> u8, g: fn(u8) -> u8) -> &'a u8
+    requires { f ≡ g }
+    ensures { result ≡ a }
+{
+    a
+}
+
+fn count(cells: &[Cell<u8>], n: usize) -> usize
+    ensures { result ≡ length cells.now }
+{
+    cells.len()
+}

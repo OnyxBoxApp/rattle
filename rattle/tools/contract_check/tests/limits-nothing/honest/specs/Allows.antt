@@ -1,0 +1,15 @@
+from Prim.Native.String use String
+from RattleDescriptions.Mode use Allowance, allocations, calls_named, no_more, unrestricted
+from std.List use List, [], ◌∷◌
+
+abbrev pub allowances {𝓁} : List (String × Allowance {𝓁})
+allowances = [
+  ("", allocations),
+  ("net", no_more),
+  ("net::Source", no_more),
+  ("net::Source::next", no_more),
+  ("net::fetch", unrestricted),
+  ("net::log", calls_named [ "write" ]),
+  ("plain", no_more),
+  ("stop", allocations),
+]

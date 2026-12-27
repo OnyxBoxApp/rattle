@@ -1,0 +1,8 @@
+use shapes::Shape as Form;
+
+fn count<T: Form>(it: &T) -> u8
+    // WARN: renamed-trait
+    ensures { result ≡ T-Form.sides }
+{
+    it.sides()
+}

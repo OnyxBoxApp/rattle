@@ -1,0 +1,46 @@
+enum Color {
+    Red,
+    Green,
+}
+
+fn mixed(a: Color) -> u8
+    // WARN: constructor-pattern
+    ensures { elim a [ types.Red ↦ result ≡ 1 | Green ↦ result ≡ 2 ] }
+{
+    1
+}
+
+fn misspelled(a: Option<u8>) -> u8
+    // WARN: constructor-pattern
+    ensures { elim a [ Some n ↦ result ≡ n | Nome ↦ result ≡ 2 ] }
+{
+    1
+}
+
+fn nothing(a: Option<u8>) -> u8
+    // WARN: constructor-pattern
+    ensures { elim a [ Some zero ↦ result ≡ 1 | _ ↦ ⊤ ] }
+{
+    1
+}
+
+fn same(a: Option<&Color>) -> u8
+    // WARN: constructor-pattern
+    ensures { elim a.now [ Some Red ↦ a.now ≡ Some Red | _ ↦ ⊤ ] }
+{
+    1
+}
+
+fn taken(a: Color) -> u8
+    // WARN: constructor-pattern
+    ensures { let Red = a in result ≡ 1 }
+{
+    1
+}
+
+fn nothing_again(a: Option<u8>) -> u8
+    // WARN: constructor-pattern
+    ensures { elim a [ Some zero ↦ result ≡ zero | _ ↦ ⊤ ] }
+{
+    0
+}

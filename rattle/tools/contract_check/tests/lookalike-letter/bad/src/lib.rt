@@ -1,0 +1,6 @@
+fn one(a: u8) -> u8
+    // WARN: lookalike-letter
+    ensures { rеsult ≡ a }
+{
+    a
+}

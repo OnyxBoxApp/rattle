@@ -1,0 +1,23 @@
+use std::cell::Cell;
+use std::task::Waker;
+
+fn pick<'a>(a: &'a Cell<u8>, b: &'a Cell<u8>) -> &'a Cell<u8>
+    // WARN: cell-equality
+    ensures { result ≡ a }
+{
+    b
+}
+
+fn wakes(a: &Waker, b: &Waker) -> bool
+    // WARN: cell-equality
+    ensures { result ≡ true → a.now ≡ b.now }
+{
+    true
+}
+
+fn call(f: extern "C" fn(u8), g: extern "C" fn(u8)) -> extern "C" fn(u8)
+    // WARN: cell-equality
+    ensures { result ≡ f }
+{
+    g
+}

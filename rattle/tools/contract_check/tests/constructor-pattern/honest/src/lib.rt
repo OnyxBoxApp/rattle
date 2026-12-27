@@ -1,0 +1,16 @@
+enum Color {
+    Red,
+    Green,
+}
+
+ghost { from Shapes use Square };
+
+fn all(a: Color) -> u8
+    ensures { elim a [ types.Red ↦ result ≡ 1 | types.Green ↦ result ≡ 2 ] }
+    ensures option { elim (Some a) [ Some _ ↦ ⊤ | None ↦ ⊥ ] }
+    ensures result { elim (Ok a) [ Ok _ ↦ ⊤ | Err _ ↦ ⊥ ] }
+    ensures imported { elim (specs.shape a) [ Square ↦ ⊤ | _ ↦ ⊤ ] }
+    ensures sides { elim (dec a) [ yes known ↦ ⊤ | no unknown ↦ ⊤ ] }
+{
+    1
+}

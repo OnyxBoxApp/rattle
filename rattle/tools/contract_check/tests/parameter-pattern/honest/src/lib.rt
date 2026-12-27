@@ -1,0 +1,8 @@
+fn is_at(a: Option<u8>, limit: u8) -> bool
+    ensures { elim a.now [ Some n ↦ n ≡ limit → result ≡ true | _ ↦ ⊤ ] }
+    // It is used, so it is meant as a variable.
+    ensures again { elim a.now [ Some limit ↦ 0 < limit → result ≡ true | _ ↦ ⊤ ] }
+    ensures each { (λ limit. limit < 256) 0 }
+{
+    true
+}

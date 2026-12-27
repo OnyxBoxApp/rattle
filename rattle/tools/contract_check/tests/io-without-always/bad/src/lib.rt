@@ -1,0 +1,14 @@
+fn one() -> u8
+    // WARN: io-without-always
+    ensures io { result ≡ 1 }
+{
+    println!("anything");
+    1
+}
+
+fn before() -> u8
+    // WARN: io-without-always
+    ensures io { length io.old ≡ 0 }
+{
+    1
+}

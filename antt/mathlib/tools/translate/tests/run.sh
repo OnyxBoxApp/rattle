@@ -32,8 +32,14 @@ expect refused 'VAdd: not the constant that the translator was written for' OwnN
 expect refused 'not proved: claim@u' AtProp claim
 expect passed 'PASSED' AtProp honest in_prop
 expect passed 'PASSED' OwnRecOn use
+expect refused 'not proved: claim' OwnProj claim
+expect passed 'PASSED' OwnProj holds fields
+expect refused 'not proved: claim' OwnSize claim
+expect passed 'PASSED' OwnSize holds
+expect passed 'PASSED' OwnSize lean_sizes
 expect refused 'not proved: by_cheat' Cheat by_cheat
 expect refused 'not proved: by_sorry' Cheat by_sorry
 expect passed 'fun_ext'"'"'@v' Honest flip_size g_zero ev_two str bits bv "em'" same_self "trans'" "fun_ext'" ex_elim pprod cast_self uses axioms eps_exists
+python3 "$here/test_meaning.py" "$work/target/release/tr" "$work/base" || failed=1
 [ $failed = 0 ] && echo "all as they should be"
 exit $failed

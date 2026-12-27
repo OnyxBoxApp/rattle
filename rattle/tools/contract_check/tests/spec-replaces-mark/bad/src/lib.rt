@@ -1,0 +1,30 @@
+#![total]
+#![never_panics]
+
+fn spin()
+    // WARN: spec-replaces-mark
+    spec { λ run. partial (λ _. any_effects) requires run ensures }
+{
+    loop {}
+}
+
+fn sometimes(n: u8)
+    // WARN: spec-replaces-mark
+    spec { λ run. total_if (λ _ n. Lift (0 < n)) (λ _ _. no_effects) requires run ensures }
+{
+}
+
+fn panics(n: u8)
+    // WARN: spec-replaces-mark
+    spec { λ run. total (λ _ n. panics_only_if (Lift (n ≡ 0))) requires run ensures }
+{
+}
+
+fn outer() {
+    let g = |x: u8| -> u8
+        // WARN: spec-replaces-mark
+        spec { λ run. partial (λ _ _. any_effects) (λ _ _. ⊤) run (λ _ x result. result ≡ x) }
+    {
+        x
+    };
+}

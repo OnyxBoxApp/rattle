@@ -1,0 +1,5 @@
+from Prim.Native.Nat use ℕ
+
+one : ℕ
+-- WARN: not-a-comment
+one = 1	-- a tab stands before this

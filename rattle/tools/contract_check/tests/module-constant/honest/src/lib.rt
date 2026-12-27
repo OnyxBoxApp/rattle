@@ -1,0 +1,29 @@
+const LIMIT: usize = 100;
+const ONLY_HERE: usize = 7;
+
+mod window {
+    const LIMIT: usize = 4;
+
+    fn clamp(n: usize) -> usize
+        ensures { result ≤ types.window-LIMIT }
+        ensures less { result ≤ types.ONLY_HERE }
+    {
+        if n < LIMIT { n } else { LIMIT }
+    }
+}
+
+fn clamp(n: usize) -> usize
+    ensures { result ≤ types.LIMIT }
+{
+    if n < LIMIT { n } else { LIMIT }
+}
+
+mod inner {
+    // This one is the function's own, so `types.LIMIT` can only be the root's.
+    fn half(n: usize) -> usize
+        ensures { result ≤ types.LIMIT }
+    {
+        const LIMIT: usize = 2;
+        n / LIMIT
+    }
+}

@@ -1,0 +1,31 @@
+fn quiet() -> u8
+    ensures io { (io.new ≡ io.old) × (result ≡ 1) }
+{
+    1
+}
+
+fn limited() -> u8
+    always io { io.log ≡ [] }
+    ensures io { result ≡ 1 }
+{
+    1
+}
+
+fn plain() -> u8
+    ensures { result ≡ 1 }
+{
+    1
+}
+
+// It says nothing, and looks like it.
+fn open() -> u8
+    ensures io { ⊤ }
+{
+    1
+}
+
+fn main() -> u8
+    ensures io { result ≡ 1 }
+{
+    1
+}

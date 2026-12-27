@@ -1,0 +1,23 @@
+#![total]
+
+fn same(n: u8) -> u8
+    spec { λ run. total (λ _ _. no_effects) requires run ensures }
+{
+    n
+}
+
+// It says at the function that it may run forever.
+#[partial]
+fn spin()
+    spec { λ run. partial (λ _. any_effects) requires run ensures }
+{
+    loop {}
+}
+
+fn outer() {
+    let g = |x: u8| -> u8
+        spec { λ run. total (λ _ _. no_effects) (λ _ _. ⊤) run (λ _ x result. result ≡ x) }
+    {
+        x
+    };
+}

@@ -1,0 +1,27 @@
+fn first(a: Option<u8>) -> u8
+    // WARN: literal-pattern
+    ensures { elim a.now [ Some 1u8 ↦ result ≡ 1 | _ ↦ ⊤ ] }
+{
+    a.unwrap_or(1)
+}
+
+fn signed(a: Option<i8>) -> u8
+    // WARN: literal-pattern
+    ensures { elim a [ Some -1 ↦ result ≡ 1 | _ ↦ ⊤ ] }
+{
+    0
+}
+
+fn letter(a: Option<char>) -> u8
+    // WARN: literal-pattern
+    ensures { elim a [ Some 'a' ↦ result ≡ 1 | _ ↦ ⊤ ] }
+{
+    0
+}
+
+fn pair(a: (u8, u8)) -> u8
+    // WARN: literal-pattern
+    ensures { let (0x1f_u8, n) = a in result ≡ n }
+{
+    a.1
+}

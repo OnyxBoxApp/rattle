@@ -1,0 +1,32 @@
+fn plain(x: &mut u8)
+    // WARN: last-value-too-early
+    requires { x.new ≡ 5 }
+{
+}
+
+fn in_brackets<'a>(x: &'a mut u8)
+    // WARN: last-value-too-early
+    requires small { ( x ).new < 5 }
+{
+}
+
+fn pinned(x: &pin mut u8)
+    // WARN: last-value-too-early
+    requires { max (x.new) 3 ≡ 3 }
+{
+}
+
+fn outer() {
+    let set = |x: &mut u8|
+        // WARN: last-value-too-early
+        requires { x.new ≡ 5 }
+    {
+        *x = 5;
+    };
+}
+
+struct Holder<'a> {
+    pub it: &'a mut u8,
+    // WARN: last-value-too-early
+    ghost is_five: { it.new ≡ 5 },
+}

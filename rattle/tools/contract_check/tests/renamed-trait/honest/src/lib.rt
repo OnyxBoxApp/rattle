@@ -1,0 +1,10 @@
+use shapes::Shape as Form;
+use shapes::Solid;
+use std::fmt::Result as Answer;
+
+fn count<T: Form + Solid>(it: &T) -> u8
+    ensures { result ≡ T-Shape.sides }
+    ensures solid { result ≤ T-Solid.faces }
+{
+    it.sides()
+}

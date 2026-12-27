@@ -1,0 +1,10 @@
+fn first(a: Option<u8>) -> u8
+    ensures { elim a.now [ Some 1 ↦ result ≡ 1 | Some b'a' ↦ result ≡ 97 | _ ↦ ⊤ ] }
+    ensures compared { elim a.now [ Some n ↦ n ≡ 1 → result ≡ 1 | None ↦ ⊤ ] }
+{
+    // Some 1u8 in a comment, and in code, is no contract.
+    match a {
+        Some(1u8) => 1,
+        _ => 97,
+    }
+}

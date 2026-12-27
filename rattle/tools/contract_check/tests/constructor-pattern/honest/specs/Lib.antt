@@ -1,0 +1,27 @@
+from std.Option use Option, none as None, some as Some
+from std.Dec use Dec, yes, no
+from Prim.Native.Nat use ℕ, zero, suc
+from Shapes use Shape, Round, Square
+
+pub data Way : Type 0 where
+  Left Right : Way
+
+corners : Shape → ℕ
+corners Round = 0
+corners Square = 4
+
+turn : Way → ℕ
+turn Left = zero
+turn Right = suc zero
+
+-- A type or a claim is named with a capital too, and may go unused in one definition.
+weaken : (Pre Post : ℕ → Type 0) → ℕ → ℕ
+weaken Pre Post n = n
+
+keep : (Pre : ℕ → Type 0) → Option ℕ → ℕ
+keep Pre (Some n) = n
+keep Pre None = 0
+
+-- `some` and `none` are proofs here.
+sign : {A : Type 0} → Dec A → ℕ
+sign = elim [ yes some ↦ 1 | no none ↦ 0 ]

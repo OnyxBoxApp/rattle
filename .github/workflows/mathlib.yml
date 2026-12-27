@@ -1,0 +1,46 @@
+# Copyright 2026 Onyx Box
+# SPDX-License-Identifier: Apache-2.0
+
+# The translator on real Mathlib: `small` translates and checks a few modules, and `base` checks each known constant's type.
+
+name: Mathlib
+
+on:
+  push:
+    branches: [fixed, next]
+    paths: [".github/workflows/mathlib.yml", "antt/mathlib/tools/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  mathlib:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [small, base]
+    steps:
+      - name: Make room
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache /usr/share/swift
+          sudo swapoff -a || true
+          sudo fallocate -l 16G /swap && sudo chmod 600 /swap && sudo mkswap /swap && sudo swapon /swap
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false, path: ours}
+      - name: AnTT
+        run: |
+          cd ours/antt && rustup toolchain install && cargo build --release -p antt -p antt-core
+          cargo fetch --manifest-path mathlib/tools/translate/Cargo.toml
+      - name: Lean and Mathlib
+        run: |
+          curl -sSfL https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:v4.35.0
+          export PATH="$HOME/.elan/bin:$PATH"; echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          git clone --quiet --depth 1 --branch v4.35.0 https://github.com/leanprover-community/mathlib4 mathlib
+          cd mathlib && lake exe cache get && du -sh .lake
+      - name: Run it
+        run: |
+          set -o pipefail
+          ours/antt/mathlib/tools/run.sh ${{ matrix.target }} mathlib "$RUNNER_TEMP/work" 2>&1 | tail -40

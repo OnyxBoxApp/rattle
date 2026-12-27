@@ -1,0 +1,16 @@
+struct Tally {
+    n: u8,
+}
+
+impl Tally {
+    fn zero(&self) -> u8
+        ensures { (it : Self) → result ≡ 0 }
+    {
+        let make = |x: u8| -> u8
+            ensures { (it : types.Tally) → result ≡ x }
+        {
+            x
+        };
+        make(0)
+    }
+}
