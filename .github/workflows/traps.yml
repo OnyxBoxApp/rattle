@@ -35,7 +35,7 @@ jobs:
           git -C "$RUNNER_TEMP/rust" sparse-checkout set tests/ui
       - name: Traps
         working-directory: rattle
-        run: python3 ../tests/two_shapes/traps.py "$RUNNER_TEMP/rust/tests/ui" "$RUNNER_TEMP/work" ${{ matrix.part }} 12 2>&1 | tee "$RUNNER_TEMP/report.txt"
+        run: set -o pipefail; python3 ../tests/two_shapes/traps.py "$RUNNER_TEMP/rust/tests/ui" "$RUNNER_TEMP/work" ${{ matrix.part }} 12 2>&1 | tee "$RUNNER_TEMP/report.txt"
       - uses: actions/upload-artifact@v7
         if: always()
         with: {name: "traps-${{ matrix.part }}", path: "${{ runner.temp }}/work/all.json"}

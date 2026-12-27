@@ -10,9 +10,13 @@ SKIP = re.compile(r"#!\[(feature|no_std|no_core|no_main|cfg_attr)|//@ *(\[.*\])?
 SAFE = {"E0133","E0199","E0200","E0184","E0204","E0277","E0117","E0119","E0120","E0309","E0310","E0373","E0381","E0382","E0384","E0478","E0491","E0492","E0493","E0499","E0502","E0503","E0505","E0506","E0507","E0508","E0509","E0510","E0515","E0521","E0594","E0596","E0597","E0621","E0626","E0700","E0712","E0713","E0716","E0716","E0308","E0004","E0005","E0072","E0391","E0195","E0276","E0053","E0210","E0367","E0366","E0603","E0616","E0451","E0423","E0605","E0606","E0607","E0604","E0512","E0080","life"}
 def rustc(f, out, n): return go(["rustc","--edition","2024","--error-format=json","--crate-name",n,"--cap-lints","allow",*out,str(f)], 60)
 def fn_of(lines, k):
+    k = min(k, len(lines))
     while k > 0 and not re.search(r"\bfn\b", lines[k-1]): k -= 1
     return k
 def one(p):
+    try: return look(p)
+    except Exception as e: return ("MY MISTAKE", p.name, [], repr(e), "")
+def look(p):
     t = p.read_text("utf8","replace")
     if SKIP.search(t) or p.stat().st_size > 60000: return None
     n = "t_"+re.sub(r"\W","_",str(p.relative_to(ui))[:-3])[-90:]; f = work/f"{n}.rs"
@@ -54,6 +58,6 @@ if __name__ == "__main__":
     with cf.ThreadPoolExecutor(4) as ex: res = [r for r in ex.map(one, files) if r]
     print("=====TRAPS=====", dict(collections.Counter(r[0] for r in res)))
     (work/"all.json").write_text(json.dumps([r for r in res if r[0] not in ("same","refused")]))
-    for kind in ("RUNS DIFFERENTLY","ACCEPTED","PARTLY","CRASH"):
+    for kind in ("MY MISTAKE","RUNS DIFFERENTLY","ACCEPTED","PARTLY","CRASH"):
         for k, n, errs, note, t in res:
             if k == kind: print(f"@@ {kind} {n} " + " | ".join(f"{c}:{l} {m}" for c, l, m in errs[:6]) + (("\n"+note) if note else ""))
