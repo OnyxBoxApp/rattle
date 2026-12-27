@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: Apache-2.0
+//! Each kind of function that goes through the door, and each that doesn't.
+
+#![total]
+
+pub enum Broken {
+    /// a comment, with a comma
+    Bent,
+    #[allow(unused)]
+    Torn,
+}
+
+pub enum Holds {
+    Some(u8),
+}
+
+pub fn same_u8(it: u8) -> u8 { it }
+pub fn same_i8(it: i8) -> i8 { it }
+pub fn same_u64(it: u64) -> u64 { it }
+pub fn same_i64(it: i64) -> i64 { it }
+pub fn same_bool(it: bool) -> bool { it }
+pub fn same_f64(it: f64) -> f64 { it }
+pub fn same_f32(it: f32) -> f32 { it }
+pub fn sum(row: &[u32]) -> u32 { row.iter().fold(0, |all, it| all.wrapping_add(*it)) }
+pub fn double(row: &mut [i16]) { for it in row { *it = it.wrapping_mul(2) } }
+pub fn first(row: &[u8]) -> Option<u8> { row.first().copied() }
+pub fn pick(row: &[u8], at: usize) -> u8 requires { at < length row.now } { row[at] }
+pub fn swap(a: &mut [u8], b: &mut [u8]) requires { length a.old ≡ length b.old } { a.swap_with_slice(b) }
+pub fn mend(it: u8) -> Result<(), Broken> { if it == 0 { Ok(()) } else { Err(Broken::Torn) } }
+
+pub fn small(a: u8, b: u16) -> u8 requires { (a + 3 * b + 1 ≤ 200) × (a ≢ 0) } { a }
+pub fn powers(a: u64) -> u64 requires both { (a < 2 ^ 20) × (16 ≤ a) } { a }
+pub fn numbers(a: usize) -> usize requires { a + 2 * 8 < 2 ^ usize_bits } { a + 16 }
+pub fn below(a: i32) -> i32 requires { a < 7 } { a }
+pub fn only(a: bool) -> bool requires { a ≡ true } { a }
+
+pub fn less(a: u8, b: u8) -> u8 requires { b ≤ a - 1 } { a }
+pub fn spec(a: &[u8]) -> u8 requires { specs.Good a.now } { 0 }
+pub fn either(a: u8) -> u8 requires { (a ≡ 1) ⊎ (a ≡ 2) } { a }
+pub fn memory(a: usize) -> u8 requires* { something a } { 0 }
+pub fn signed(a: i32, b: i32) -> i32 requires { a + b < 7 } { a }
+pub fn element(a: &[u8]) -> u8 requires { 0 < length (drop 1 a.now) } { 0 }
+pub fn generic<T>(a: T) -> T { a }
+pub fn row() -> Vec<u8> { Vec::new() }
+pub fn holds() -> Result<u8, Holds> { Ok(0) }
+pub fn text(it: &str) -> usize { it.len() }
+pub unsafe fn unsafe_(it: u8) -> u8 { it }
+pub fn told_(told: u8) -> u8 { told }
+pub fn may(it: u8) -> u8 panics_only_if { it ≡ 0 } { it }
+fn private(it: u8) -> u8 { it }
+struct Thing;
+impl Thing { pub fn method(it: u8) -> u8 { it } }

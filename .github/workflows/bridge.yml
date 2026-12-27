@@ -1,0 +1,167 @@
+# The Python bridge of two Rattle libraries: built, tested with each Python, and its checks proved. Also the pack, on Linux.
+#
+# This branch has only our files. Rattle's source comes from this repository's `fixed`, at one commit, and the compiler from the run
+# that built it. The long proofs start only if the short jobs pass.
+
+name: Python bridge
+
+on:
+  push:
+    branches: [lab]
+    paths: ["bridge/**", ".github/workflows/bridge.yml"]
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: python-bridge-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RATTLE_COMMIT: 14d37e803142ef5d6b200bb04c5ba78f2853a410
+  COMPILER_RUN: "51949818539"
+  COMPILER_SHA256: f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0
+
+jobs:
+  # The pack needs no Rattle, so this takes a few minutes.
+  pack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false}
+      - name: Each Python on this machine
+        run: |
+          { command -v python3; ls /opt/hostedtoolcache/Python/3.*/x64/bin/python3; } | tee "$RUNNER_TEMP/pythons"
+      - name: Made-up packages that clash
+        working-directory: bridge
+        run: xargs python3 -B fixed_python/tests/run.py < "$RUNNER_TEMP/pythons"
+      - name: Real packages, from the pack and plainly
+        working-directory: bridge
+        run: |
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install --quiet --only-binary :all: rich fastapi requests numpy pandas cryptography
+          "$RUNNER_TEMP/venv/bin/python" -B fixed_python/tests/versions_test.py "$("$RUNNER_TEMP/venv/bin/python" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')"
+          python3 -B fixed_python/tests/sweep.py "$RUNNER_TEMP/venv/bin/python" "$("$RUNNER_TEMP/venv/bin/python" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')" "$RUNNER_TEMP/sweep" 250
+
+  doors:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    steps: &rattle
+      - name: Make room
+        run: |
+          grep -q -w avx2 /proc/cpuinfo || { echo "This processor has no AVX2, which Rattle needs."; exit 1; }
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          # Up to 16 GB of swap, and 20 GB of disk stay free.
+          sudo swapoff -a || true
+          sudo rm -f /swapfile /mnt/swapfile
+          free=$(df --output=avail -BG / | tail -1 | tr -dc 0-9)
+          swap=$((free - 20)); [ $swap -gt 16 ] && swap=16
+          if [ $swap -ge 2 ]; then
+            sudo fallocate -l ${swap}G /swap && sudo chmod 600 /swap && sudo mkswap /swap && sudo swapon /swap
+          else
+            echo "::warning::Only $free GB of disk is free, so there is no swap."
+          fi
+          nproc; free -g; df -h /
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false, path: lab}
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false, path: source, ref: "${{ env.RATTLE_COMMIT }}"}
+      - name: The compiler we built
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh run download "$COMPILER_RUN" -R "$GITHUB_REPOSITORY" -n rattle-x86_64-linux -D compiler
+      - name: It is that compiler
+        run: |
+          echo "$COMPILER_SHA256  compiler/rattle" | sha256sum -c
+          mkdir -p source/rattle/build && cp compiler/rattle source/rattle/build/rattle && chmod +x source/rattle/build/rattle
+      - name: Make the bridge
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          cd source/rattle
+          maker=../../lab/bridge/bridge
+          python3 -B $maker/bridge.py examples/zlib/zip/src/lib.rt --crate zip --label //examples/zlib/zip --also examples/zlib/common/src/lib.rt --more $maker/more/zip.py --place bridge/zip -o bridge/zip
+          python3 -B $maker/bridge.py examples/rounding/src/lib.rt --crate rounding --label //examples/rounding --place bridge/rounding -o bridge/rounding
+          python3 -B $maker/tests/weaken.py bridge/zip/front bridge/without
+          cp bridge/zip/zip.py bridge/rounding/rounding.py "$RUNNER_TEMP/out"
+      - name: What an earlier run proved
+        if: github.job == 'proofs'
+        uses: actions/cache/restore@v6
+        with:
+          path: bazel-kept
+          key: bridge-proofs-${{ github.run_id }}
+          restore-keys: bridge-proofs-
+      # From here on, the two jobs differ.
+      - name: Build the doors
+        if: github.job == 'doors'
+        working-directory: source/rattle
+        run: |
+          set -o pipefail
+          targets="//bridge/zip/door:zip_door.so //bridge/rounding/door:rounding_door.so"
+          timeout 80m bazel build --define checked=off --jobs=2 $targets 2>&1 | tail -60
+          bazel cquery --define checked=off --output=files "set($targets)" 2>/dev/null | xargs -I{} cp -L {} "$RUNNER_TEMP/out/"
+          ls -l "$RUNNER_TEMP/out"
+          for name in zip rounding; do file "$RUNNER_TEMP/out/${name}_door.so" | grep "ELF 64-bit.*shared object"; done
+      - name: Test them with each Python
+        if: github.job == 'doors'
+        working-directory: lab/bridge/bridge
+        run: |
+          failed=0
+          for python in $(command -v python3) /opt/hostedtoolcache/Python/3.*/x64/bin/python3; do
+            $python -B tests/run.py test "$RUNNER_TEMP/out" zip-only || failed=1
+            $python -B tests/rounding.py "$RUNNER_TEMP/out" || failed=1
+          done
+          exit $failed
+      - uses: actions/upload-artifact@v7
+        if: github.job == 'doors'
+        with:
+          name: python-bridge
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+      # The checks in both front crates, and every library below them.
+      - name: The proofs
+        if: github.job == 'proofs'
+        working-directory: source/rattle
+        run: |
+          set -o pipefail
+          (while sleep 300; do echo "-- $(date -u +%T) memory left $(free -g | awk '/^Mem/{print $7}') GB, swap used $(free -g | awk '/^Swap/{print $3}') GB, disk $(df -h / | awk 'END{print $4}')"; done) &
+          beat=$!
+          status=0
+          timeout 280m bazel build --keep_going --jobs=2 --disk_cache="$GITHUB_WORKSPACE/bazel-kept" //bridge/zip/front:zip_front //bridge/rounding/front:rounding_front 2>&1 | tail -80 || status=$?
+          kill $beat || true
+          [ $status = 124 ] && echo "::error::Time ran out. What is done is kept, so the next run goes on from there."
+          exit $status
+      # It runs only if the whole crates were proved. So what fails here is the missing check.
+      - name: Without a check, it must not build
+        if: github.job == 'proofs'
+        working-directory: source/rattle
+        run: |
+          failed=0
+          for name in bound room; do
+            if timeout 20m bazel build --jobs=2 --disk_cache="$GITHUB_WORKSPACE/bazel-kept" "//bridge/without/$name:zip_without_$name" > "$RUNNER_TEMP/$name" 2>&1; then
+              echo "WRONG: it was proved without the check \`$name\`"; failed=1
+            elif grep -q "without/$name" "$RUNNER_TEMP/$name"; then
+              echo "ok: without the check \`$name\`, it was refused"
+            else
+              echo "WRONG: without \`$name\`, something else failed"; failed=1
+            fi
+            tail -25 "$RUNNER_TEMP/$name"
+          done
+          exit $failed
+      - name: Is there little enough to keep?
+        id: size
+        if: always() && github.job == 'proofs'
+        run: |
+          size=$(du -sm bazel-kept 2>/dev/null | cut -f1); echo "${size:-0} MB"
+          [ "${size:-0}" -gt 0 ] && [ "${size:-0}" -lt 3000 ] && echo "keep=yes" >> "$GITHUB_OUTPUT" || true
+      - uses: actions/cache/save@v6
+        if: always() && steps.size.outputs.keep == 'yes'
+        with:
+          path: bazel-kept
+          key: bridge-proofs-${{ github.run_id }}-${{ github.run_attempt }}
+
+  proofs:
+    needs: [pack, doors]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    steps: *rattle
