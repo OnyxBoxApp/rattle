@@ -62,7 +62,7 @@ def ex0(t,env,d):
     if t=="UInt8": return c([lambda:f"({e(t)} {c(['+','-','*','/','%','&&&','|||','^^^','<<<','>>>'])} {e(t)})",lambda:f"({e('Nat')}).toUInt8",lambda:f"(~~~{e(t)})"])()
     if t=="BitVec 6": return c([lambda:f"({e(t)} {c(['+','-','*','/','%','&&&','|||','^^^'])} {e(t)})",lambda:f"({e(t)} {c(['<<<','>>>'])} {r.randrange(7)})",lambda:f"(~~~{e(t)})",lambda:f"({e(t)}).{c(['sshiftRight 2','rotateLeft 2','reverse','sdiv '+e(t),'srem '+e(t),'smod '+e(t)])}",lambda:f"BitVec.ofNat 6 {e('Nat')}",lambda:f"(BitVec.extractLsb' 1 3 {e(t)} ++ BitVec.extractLsb' 2 3 {e(t)})"])()
     if t=="Nat ⊕ Bool": return c([lambda:f"(Sum.inl {e('Nat')} : Nat ⊕ Bool)",lambda:f"(Sum.inr {e('Bool')} : Nat ⊕ Bool)"])()
-    if t=="List (Nat × Bool)": return f"({e('List Nat')}).map (fun q => (q, q < {e('Nat')}))"
+    if t=="List (Nat × Bool)": return f"({e('List Nat')}).map (fun q => (q, decide (q < {e('Nat')})))"
     if t=="String": return f"({e(t)} ++ {e(t)})"
     return f"({lit(t)})"
 def pr(env,d):

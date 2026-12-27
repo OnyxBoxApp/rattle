@@ -14,7 +14,7 @@ def answer (e : Expr) : MetaM Bool := do
   | x => throwError "stuck at {x}"
 def ask (i : Nat) (s : String) : TermElabM String := do
   let stx ← match Parser.runParserCategory (← getEnv) `term s with | .ok x => pure x | .error e => return s!"SYNTAX {i}: {s}: {e}"
-  let p ← withSynthesize (elabType stx); let p ← instantiateMVars p
+  let p ← withoutErrToSorry <| withSynthesize (elabType stx); let p ← instantiateMVars p
   if p.hasMVar || p.hasFVar then return s!"OPEN {i}: {s}"
   let inst ← synthInstance (mkApp (mkConst ``Decidable) p); let inst ← instantiateMVars inst
   let b ← answer (mkApp2 (mkConst ``Decidable.decide) p inst)
@@ -30,5 +30,5 @@ run_elab do
   let mut i := 0; let mut out := #[]
   for s in (← IO.FS.lines "quiz.txt") do
     let r ← try ask i s catch e => pure s!"ELAB {i}: {s}: {((← e.toMessageData.toString).replace "\n" " ").take 200}"
-    out := out.push r; i := i + 1
+    Core.resetMessageLog; out := out.push r; i := i + 1
   IO.FS.writeFile "asked.txt" ("\n".intercalate out.toList ++ "\n")
