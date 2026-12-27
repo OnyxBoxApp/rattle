@@ -17,6 +17,7 @@ In `antt/mathlib/tools`, which checks Lean proofs with AnTT:
 - In a theorem's statement, `Lean.Syntax` was replaced by `PUnit`, a type with one element. So "any two pieces of syntax are equal" passed, and its negation, which is true, was refused. The same went for a project's own type with that name and macro scopes: `9 = 1` passed. The statement is now kept as it is.
 - A function whose name is `outParam` and then a zero character was dropped from a statement, so `1 + 8 = 1` passed. Names are now compared in full.
 - Two names could have the same text, such as `5x` and `«5x»` with the quotes in the name. A check of one could then report on the other, so a theorem that says `9 = 1` was shown as passed. Each name now has its own text.
+- Lean's table of structures can list too few fields for a type, or too many. That crashed the translator. It now counts the fields itself.
 
 The first three were reported by Multi-DAC in [issue 1531](https://github.com/anthropics/rattle/issues/1531). [Open Rattle](https://github.com/openrattleorg/rattle/pull/1388) fixed them first, in a change by mitre88. We wrote ours separately. The same change by mitre88 also fixed `UInt16.size` first, and it stops at a project whose `outParam` or `optParam` isn't Lean's.
 
