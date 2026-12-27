@@ -102,7 +102,7 @@ class G:
             if k==12: return f"(-{e(t)})"
             if k==13: return f"{e(t)}.{r.choice(['abs','sqrt','floor','ceil','round','trunc','round_ties_even','fract'])}()"
             if k==14: return f"{e(t)}.mul_add({e(t)},{e(t)})"
-            if k==15: return f"{e(t)}.copysign({e(t)})"
+            if k==15: return f"{e(t)}.copysign({e(t)}.max(-1e30))"  # the sign of a NaN is not fixed
             return f"{t}::from_bits({e('u32' if t=='f32' else 'u64')})"
         if t=="bool":
             k=r.randrange(8); u=r.choice(SC)
