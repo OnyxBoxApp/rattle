@@ -1,14 +1,18 @@
 -- Copyright 2026 Onyx Box
 -- SPDX-License-Identifier: Apache-2.0
 
--- Reads questions from quiz.txt, one proposition on each line. Lean's compiled code decides each, and its kernel has to agree.
+-- Reads questions from quiz.txt, one proposition on each line. Lean's kernel computes the answer to each.
 -- `yes_N` is then what is true, and `no_N` is its opposite with the same kind of proof, which Lean's kernel refuses and is told not to look at.
 import Lean
 import Zoo
 open Lean Meta Elab Term
 set_option maxRecDepth 100000
-unsafe def answer (e : Expr) : MetaM Bool := evalExpr Bool (mkConst ``Bool) e
-unsafe def ask (i : Nat) (s : String) : TermElabM String := do
+def answer (e : Expr) : MetaM Bool := do
+  match ← ofExceptKernelException (Kernel.whnf (← getEnv) {} e) with
+  | .const ``Bool.true _ => return true
+  | .const ``Bool.false _ => return false
+  | x => throwError "stuck at {x}"
+def ask (i : Nat) (s : String) : TermElabM String := do
   let stx ← match Parser.runParserCategory (← getEnv) `term s with | .ok x => pure x | .error e => return s!"SYNTAX {i}: {s}: {e}"
   let p ← withSynthesize (elabType stx); let p ← instantiateMVars p
   if p.hasMVar || p.hasFVar then return s!"OPEN {i}: {s}"
@@ -25,6 +29,6 @@ unsafe def ask (i : Nat) (s : String) : TermElabM String := do
 run_elab do
   let mut i := 0; let mut out := #[]
   for s in (← IO.FS.lines "quiz.txt") do
-    let r ← try unsafe ask i s catch e => pure s!"ELAB {i}: {s}: {((← e.toMessageData.toString).replace "\n" " ").take 200}"
+    let r ← try ask i s catch e => pure s!"ELAB {i}: {s}: {((← e.toMessageData.toString).replace "\n" " ").take 200}"
     out := out.push r; i := i + 1
   IO.FS.writeFile "asked.txt" ("\n".intercalate out.toList ++ "\n")

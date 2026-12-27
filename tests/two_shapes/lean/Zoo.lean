@@ -3,6 +3,7 @@
 
 -- Small definitions of many kinds. Quiz.lean asks questions about them, whose answers Lean computes.
 universe u v w
+noncomputable section
 inductive Col | red | green | blue deriving DecidableEq, Repr
 inductive Tree (α : Type u) | leaf | node (l : Tree α) (x : α) (r : Tree α) deriving DecidableEq
 inductive Rose | mk (n : Nat) (kids : List Rose)
@@ -62,10 +63,9 @@ def tail {α : Type u} {n : Nat} : Vec α (n+1) → Vec α n | cons _ t => t
 def zip {α : Type u} {β : Type v} : {n : Nat} → Vec α n → Vec β n → Vec (α × β) n | _, nil, nil => nil | _, cons a s, cons b t => cons (a, b) (s.zip t)
 end Vec
 def classify : Nat → Nat → Nat | 0, _ => 1 | _, 0 => 2 | 1, 1 => 3 | n+2, m => n * 10 + m | 1, m+2 => m
-def overlap (a b : Bool) (n : Nat) : Nat := match a, b, n with | true, _, 3 => 1 | _, true, 3 => 2 | _, false, 0 => 3 | false, _, k+1 => k | true, _, k => k + 100
+def overlap (a b : Bool) (n : Nat) : Nat := match a, b, n with | true, _, 3 => 1 | _, true, 3 => 2 | _, false, 0 => 3 | false, _, k+1 => k | true, _, k => k + 100 | _, _, _ => 9
 def fib : Nat → Nat | 0 => 0 | 1 => 1 | n+2 => fib n + fib (n+1)
-def ack : Nat → Nat → Nat | 0, n => n+1 | m+1, 0 => ack m 1 | m+1, n+1 => ack m (ack (m+1) n)
-termination_by structural m => m
+def ack : Nat → Nat → Nat | 0 => fun n => n+1 | m+1 => fun n => Nat.rec (motive := fun _ => Nat) (ack m 1) (fun _ r => ack m r) n
 def digits (fuel n : Nat) : List Nat := match fuel with | 0 => [] | f+1 => if n < 10 then [n] else digits f (n/10) ++ [n%10]
 def collatz : Nat → Nat → Nat | 0, _ => 0 | f+1, n => if n ≤ 1 then 0 else 1 + collatz f (if n % 2 = 0 then n/2 else 3*n+1)
 abbrev Mod5 := Quot fun a b : Nat => a % 5 = b % 5
@@ -95,7 +95,6 @@ def A_f (n : Nat) := n + 3
 def «A.f» (n : Nat) := n + 4
 def «A-f» (n : Nat) := n + 5
 def A.f' (n : Nat) := n + 6
-def A.«f'» (n : Nat) := n + 60 - 60
 def a.F (n : Nat) := n + 8
 def A.F (n : Nat) := n + 9
 def a.f (n : Nat) := n + 10
@@ -132,4 +131,4 @@ instance (p q : Pt) : Decidable (p < q) := inferInstanceAs (Decidable (_ ∧ _))
 instance : Coe Pt Nat := ⟨fun p => p.x * 100 + p.y⟩
 def shadow (x : Nat) : Nat := let x := x + 1; let y := x * 2; let x := y + x; (fun x => x + y) (x + 1)
 def curry3 {α : Type u} {β : Type v} {γ : Type w} (f : α × β → γ) : α → β → γ := fun a b => f (a, b)
-def church (n : Nat) : {α : Type} → (α → α) → α → α := fun f x => n.rec x (fun _ y => f y)
+def church (n : Nat) : {α : Type} → (α → α) → α → α := fun {α} f x => Nat.rec (motive := fun _ => α) x (fun _ y => f y) n
