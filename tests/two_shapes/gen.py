@@ -176,7 +176,7 @@ class G:
                 elif q==1: out.append(f"let {v}=Some({n});if let Some(ref z)={v}{{tr(z.0 as u64);}}"); use(n)
                 elif q==2: out.append(f"{n}=D({s.expr('u32',env,1)});")
                 elif q==3: out.append(f"let mut {v}=({n},D(3));{'let _z='+v+'.0;' if r.random()<.5 else v+'.1=D(4);'}"); use(n)
-                elif q==4: out.append(f"let {v}=std::mem::replace(&mut {n},D({s.expr('u32',env,1)}));"); ds.add(v)
+                elif q==4: out.append(f"let mut {v}=std::mem::replace(&mut {n},D({s.expr('u32',env,1)}));"); ds.add(v)
                 elif q==5: out.append(f"let {v}=move||{{tr({n}.0 as u64);}};{v}();"); use(n)
                 else: out.append(f"let {v}=vec![{n},D(1),D(2)];"+(f"let {v}=match {v}.into_iter().nth({r.randrange(4)}){{Some(q)=>q,None=>D(99)}};" if r.random()<.6 else "")); use(n)
             elif k<.90 and mut:

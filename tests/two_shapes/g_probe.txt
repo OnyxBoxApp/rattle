@@ -1,0 +1,15 @@
+//# pr_path
+use std::path::*;struct R(u64);impl R{fn n(&mut self)->u64{self.0^=self.0<<13;self.0^=self.0>>7;self.0^=self.0<<17;self.0} fn b(&mut self,k:usize)->usize{((self.n()>>11)%(k as u64)) as usize}}
+fn main(){let mut r=R(888);let ps=["a","b.c",".","..","/","//","","é",".h","x.y.z","a.","..."];for i in 0..260{let mk=|r:&mut R|{let n=r.b(6);let mut s=String::new();for _ in 0..n{s+=ps[r.b(ps.len())];if r.b(3)>0{s+="/"}}s};let a=mk(&mut r);let b=mk(&mut r);let(p,q)=(Path::new(&a),Path::new(&b));
+println!("{i} parent {a:?} {:?}",p.parent());
+println!("{i} name {a:?} {:?} {:?} {:?}",p.file_name(),p.file_stem(),p.extension());
+println!("{i} comps {a:?} {:?}",p.components().collect::<Vec<_>>());
+{let mut c=p.components();println!("{i} walk {a:?} {:?} {:?} {:?} {:?}",c.next_back(),c.as_path(),c.next(),c.as_path());}
+println!("{i} join {a:?} {b:?} {:?}",p.join(q));
+println!("{i} withext {a:?} {:?}",p.with_extension("e"));
+println!("{i} withname {a:?} {:?}",p.with_file_name("n.m"));
+println!("{i} strip {a:?} {b:?} {:?}",p.strip_prefix(q).ok());
+println!("{i} starts {a:?} {b:?} {} {}",p.starts_with(q),p.ends_with(q));
+println!("{i} cmp {a:?} {b:?} {:?} {} {}",p.cmp(q),p==q,p.has_root());
+println!("{i} anc {a:?} {:?}",p.ancestors().collect::<Vec<_>>());
+{let mut m=p.to_path_buf();let x=m.pop();println!("{i} pop {a:?} {x} {m:?}");m.push(q);println!("{i} push {a:?} {b:?} {m:?}");let y=m.set_extension("zz");println!("{i} setext {a:?} {b:?} {y} {m:?}");m.set_file_name("k");println!("{i} setname {a:?} {b:?} {m:?}");}}}
