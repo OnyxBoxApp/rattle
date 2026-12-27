@@ -14,7 +14,8 @@ one() {
   echo "@@ $4 $file $name exit $? $(grep -o "PASSED.*declarations\|not proved.*\|FAILED.*\|panicked.*" "$w/log" | head -2 | tr '\n' ' ' | cut -c1-200)"
   grep -v "eps" "$w/log" | grep -A4 "^-- " | cut -c1-300 | head -8; [ "${5:-}" ] && tail -5 "$w/log" | cut -c1-300
 }
-while read -r file names; do
+while read -r file names; do (
   (cd "$here" && "$lean" -o "$work/lean/$file.olean" "$file.lean" 2>&1 | cut -c1-300 | head -20)
-  for n in $names; do one "$file" "$n" x "$4"; done
+  for n in $names; do one "$file" "$n" x "$4"; done ) > "$work/$file.said" 2>&1 &
 done < "$here/ask.txt"
+wait; cat "$work"/*.said

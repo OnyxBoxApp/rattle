@@ -31,4 +31,5 @@ jobs:
         run: |
           tools=antt/mathlib/tools
           if [ ${{ matrix.who }} = original ]; then git init -q "$RUNNER_TEMP/orig"; git -C "$RUNNER_TEMP/orig" fetch -q --depth 1 https://github.com/anthropics/rattle 3237c1496bb7566637d2bacf51c67d8c984d4e56; git -C "$RUNNER_TEMP/orig" checkout -q FETCH_HEAD; tools=$RUNNER_TEMP/orig/antt/mathlib/tools; fi
-          bash tests/two_shapes/probe/probe.sh "$RUNNER_TEMP/p" "$tools" antt ${{ matrix.who }} 2>&1
+          if [ ${{ matrix.who }} = ours ]; then git init -q "$RUNNER_TEMP/new"; git -C "$RUNNER_TEMP/new" fetch -q --depth 1 https://github.com/OnyxBoxApp/rattle next; git -C "$RUNNER_TEMP/new" checkout -q FETCH_HEAD; tools=$RUNNER_TEMP/new/antt/mathlib/tools; fi
+          bash tests/two_shapes/probe/probe.sh "$RUNNER_TEMP/p" "$tools" antt ${{ matrix.who }} 2>&1 | tr '\000' '0'
