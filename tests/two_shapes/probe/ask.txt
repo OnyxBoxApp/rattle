@@ -1,6 +1,2 @@
 P1 claim ctrl
-P2 claim nine_is_9
-P3 claim ctrl
-P5 «5x» «6x» ««5x»»»
-P6 claim claimT claimU S.good S.differ
-P7 claimMine claimBad claimLoop zero_in_text claimText
+P6 claim S.good

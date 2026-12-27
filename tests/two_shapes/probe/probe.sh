@@ -12,6 +12,7 @@ one() {
   local file=$1 name=$2 w=$work/$1.$RANDOM; mkdir -p "$w/out"
   "$work/lean/dump" "$w/lean.dump" -i "$file" -r "$name" > "$w/log" 2>&1 && TR_OV=$work/overrides.dump "$work/target/release/tr" run "$w/lean.dump" "$w/out" "$work/base" "$name" >> "$w/log" 2>&1 && python3 "$tools/check.py" "$w" "$antt" "$name" >> "$w/log" 2>&1
   echo "@@ $4 $file $name exit $? $(grep -o "PASSED.*declarations\|not proved.*\|FAILED.*\|panicked.*" "$w/log" | head -2 | tr '\n' ' ' | cut -c1-200)"
+  if grep -q "no drafts\|panicked" "$w/log"; then grep -h "" "$w"/out/fail.tsv 2>/dev/null | cut -c1-400 | head -12; grep -v "^WORK" "$w/log" | cut -c1-260 | tail -12; fi
   grep -v "eps" "$w/log" | grep -A4 "^-- " | cut -c1-300 | head -8; [ "${5:-}" ] && tail -5 "$w/log" | cut -c1-300
 }
 while read -r file names; do (
