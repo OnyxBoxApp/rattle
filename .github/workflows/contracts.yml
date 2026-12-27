@@ -23,8 +23,11 @@ jobs:
         with: {persist-credentials: false}
       - run: python3 rattle/tools/contract_check/tests/run.py
       - run: python3 rattle/tools/contract_check/tests/break_it.py
-      - name: All of Rattle (11 warnings, all in tests that hold such contracts on purpose)
+      # Eleven are in tests that hold such contracts on purpose. The other is in the library, and is harmless: an entry for the trait `Read`
+      # doesn't limit its method `read`, but each impl has an entry of its own.
+      - name: All of Rattle (12 warnings, each of them read)
         run: |
-          python3 rattle/tools/contract_check/contract_check.py rattle/compiler rattle/library rattle/logic rattle/tests rattle/examples | tee "$RUNNER_TEMP/out" || true
-          grep -qE '^[0-9]+ files, 11 warnings$' "$RUNNER_TEMP/out"
-          ! grep -E '^rattle/' "$RUNNER_TEMP/out" | grep -v '/tests/'
+          python3 rattle/tools/contract_check/contract_check.py rattle | grep -v '^rattle/tools/contract_check/' > "$RUNNER_TEMP/out" || true
+          cat "$RUNNER_TEMP/out"
+          test "$(grep -c '^rattle/' "$RUNNER_TEMP/out")" = 12
+          test "$(grep '^rattle/' "$RUNNER_TEMP/out" | grep -v '/tests/' | cut -d: -f1)" = rattle/library/std/specs/Allows.antt

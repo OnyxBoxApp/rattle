@@ -3,6 +3,8 @@
 
 -- The project has a private `UInt16.size` of its own, which is 5. `claim` says that it is 65536. The option puts that past Lean's kernel, which refuses it.
 import Lean
+/-- Lean's own four, which have marks in base/MARKS.tsv. This comes first, since the name means the private one after it. -/
+theorem lean_sizes : UInt8.size = 256 ∧ UInt16.size = 65536 ∧ UInt32.size = 4294967296 ∧ UInt64.size = 18446744073709551616 := ⟨rfl, rfl, rfl, rfl⟩
 open Lean Elab Command Term
 run_elab do
   let nat := mkConst ``Nat; let own := mkPrivateName (← getEnv) `UInt16.size
@@ -12,5 +14,3 @@ run_elab do
   addDecl (.thmDecl { name := `holds, levelParams := [], type := eq 5, value := refl 5 })
   withOptions (·.setBool `debug.skipKernelTC true) do
     addDecl (.thmDecl { name := `claim, levelParams := [], type := eq 65536, value := refl 65536 })
-/-- Lean's own four, which have marks in base/MARKS.tsv. -/
-theorem lean_sizes : UInt8.size = 256 ∧ UInt16.size = 65536 ∧ UInt32.size = 4294967296 ∧ UInt64.size = 18446744073709551616 := ⟨rfl, rfl, rfl, rfl⟩
