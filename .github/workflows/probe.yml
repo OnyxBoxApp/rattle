@@ -27,10 +27,6 @@ jobs:
         run: |
           cd antt && rustup toolchain install && ls target/release 2>/dev/null | head; [ -x target/release/antt ] || cargo build --release 2>&1 | tail -3
           cargo fetch --manifest-path mathlib/tools/translate/Cargo.toml
-      - name: Lean's rule for one name in two files
-        if: matrix.who == 'ours'
-        run: |
-          f=$(find "$(lean --print-prefix)/src/lean" -name Environment.lean -path '*Lean/Environment.lean'); grep -n -B6 -A34 "def subsumesInfo" "$f"; grep -n -B4 -A6 "subsumesInfo " "$f" | tail -40
       - name: Probe
         run: |
           tools=antt/mathlib/tools
